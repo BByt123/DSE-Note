@@ -36,7 +36,7 @@ npm run convert:economics
 node scripts/import-economics.mjs
 ```
 
-To regenerate the chapter PDFs with Microsoft Word on Windows, run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/convert-economics.ps1 -Pdf` from `QB/`. The script exports to `Econ resources/Pearson by topic/PDF` without changing the originals. Run the importer above to copy those PDFs into `bank/economics/pdf/` and update their preview and download links.
+To regenerate the chapter PDFs with Microsoft Word on Windows, run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/convert-economics.ps1 -Pdf` from `QB/`. The script exports to `Econ resources/Pearson by topic/PDF` without changing the originals. Run the importer above to copy those PDFs into `bank/economics/pdf/`. Then run `npm run index:economics-pdfs` to update the question and marking-scheme crops. This indexer uses `@napi-rs/canvas`, which can also be supplied via `CANVAS_MODULE`. Deployment uses the checked-in index and PDFs.
 
 ## Prepare An Updated Bank
 

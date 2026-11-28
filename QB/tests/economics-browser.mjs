@@ -104,8 +104,27 @@ try {
   await privatePage.locator('.question-card').first().waitFor();
   assert.equal(await privatePage.locator('#saved-metric').textContent(), '1', 'Economics cookie data survives reload');
   await privateContext.close();
+
+  const graphQuestion = 'econ-505-B5C05Q004';
+  await page.evaluate(id => localStorage.setItem('economics-quiz-v1', JSON.stringify({
+    ids: [id], responses: {}, current: 0, mode: 'exam', finished: false,
+  })), graphQuestion);
+  await page.goto(origin + 'economics/#quiz');
+  await page.reload();
+  const graph = page.locator('#economics-quiz-render .question-image');
+  await graph.waitFor();
+  await page.waitForFunction(() => document.querySelector('#economics-quiz-render img')?.naturalWidth > 0);
+  assert.equal(await page.locator('.quiz-question .source-pdf').count(), 0);
+  assert.equal(await page.locator('#quiz-feedback').isVisible(), false);
+  await page.locator('input[name="quiz-answer"][value="B"]').check();
+  await action('quiz-next').click();
+  assert.match(await page.locator('#quiz-feedback > h3').textContent(), /Correct answer: B/);
+  const graphPdf = await download(page.locator('#quiz-feedback .source-pdf'), '.pdf');
+  assert.equal(graphPdf.suggestedFilename(), '505.pdf');
+  assert.ok((await fs.readFile(await graphPdf.path())).equals(await fs.readFile(new URL('../bank/economics/pdf/505.pdf', import.meta.url))));
+
   assert.deepEqual(errors, []);
-  console.log('Economics browser checks passed: hub, topic/type filters, quizzes, saved questions, DOCX/DOC/PDF downloads and mobile layout.');
+  console.log('Economics browser checks passed: quizzes with PDF figures, saved questions, source downloads and mobile layout.');
 } finally {
   await browser.close();
 }

@@ -32,3 +32,21 @@ test('Economics sources expose the converted chapter PDF and both Word editions'
     assert.equal(source.questionCount, bank.questions.filter(question => question.sourceId === source.id).length, source.name);
   }
 });
+
+test('Every Economics question has a crop in its converted chapter PDF', () => {
+  const sources = new Map(bank.sources.map(source => [source.id, source]));
+  for (const question of bank.questions) {
+    const source = sources.get(question.sourceId);
+    assert.equal(source.path, source.pdfPath, question.id);
+    assert.ok(question.segments.length > 0, question.id);
+    assert.equal(question.answerSegments.length > 0, question.type !== 'MC', question.id);
+    for (const segment of [...question.segments, ...question.answerSegments]) {
+      assert.ok(Number.isInteger(segment.page) && segment.page >= 1 && segment.page <= source.pages, question.id);
+      assert.ok(segment.x >= 0 && segment.y >= 0 && segment.width > 0 && segment.height > 0, question.id);
+    }
+    if (question.answerSegments.length) {
+      const end = question.segments.at(-1), answer = question.answerSegments[0];
+      assert.ok(answer.page > end.page || (answer.page === end.page && answer.y >= end.y + end.height), question.id);
+    }
+  }
+});
