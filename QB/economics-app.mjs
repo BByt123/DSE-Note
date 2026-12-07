@@ -206,13 +206,35 @@ function addMistakeNotebookShortcut(){
  if(!quiz?.finished||!notebook||!quiz.ids.some(id=>notebook.ids.includes(id)))return;
  $('.quiz-score')?.insertAdjacentHTML('beforeend',`<button class="button secondary" data-action="open-collection" data-id="${e(notebook.id)}">${icon('book-open')}Open ${e(MISTAKE_NOTEBOOK_NAME)}</button>`);
 }
+function showQuizQuestion(question,previousPaper){
+ const target=$('#economics-quiz-render'),source=sourcesById.get(question.sourceId);
+ if(!source?.pdfPath||!question.segments.length){
+  void renderQuestion(target,question,source);
+  return;
+ }
+ // Keep the paper and its zoom when Exercise mode rerenders after an answer.
+ if(previousPaper?.dataset.question===question.id){target.replaceWith(previousPaper);return;}
+ target.outerHTML=`<section class="quiz-pdf-paper" data-question="${e(question.id)}"><div class="quiz-pdf-toolbar"><span>${e(source.pdfName)}</span><button type="button" class="icon-button" aria-pressed="false" aria-label="Enlarge PDF question" title="Enlarge PDF question" aria-controls="economics-quiz-render">${icon('zoom-in')}</button></div><div id="economics-quiz-render" class="question-render quiz-pdf-scroll" role="region" aria-label="Question from the original PDF"></div></section>`;
+ const paper=$('.quiz-pdf-paper'),viewer=$('#economics-quiz-render'),zoom=paper.querySelector('button');
+ zoom.addEventListener('click',()=>{
+  const enlarged=paper.classList.toggle('is-enlarged');
+  zoom.setAttribute('aria-pressed',String(enlarged));
+  zoom.title=enlarged?'Fit PDF question to width':'Enlarge PDF question';
+  zoom.innerHTML=icon(enlarged?'zoom-out':'zoom-in');
+  if(enlarged)viewer.tabIndex=0;
+  else{viewer.removeAttribute('tabindex');viewer.scrollLeft=0;}
+  icons();
+ });
+ void renderQuestion(viewer,question,source,false,{scale:2.6});
+}
 renderActiveQuiz=()=>{
+ const previousPaper=$('.quiz-pdf-paper');
  renderActiveQuizEconomics();
  if(quiz&&view==='quiz'){
   addMistakeNotebookShortcut();
   const question=quizQuestions()[quiz.current];
   if(question){
-   void renderQuestion($('#economics-quiz-render'),question,sourcesById.get(question.sourceId));
+   showQuizQuestion(question,previousPaper);
    showQuizFeedback();
    if(quiz.finished){
     const source=sourcesById.get(question.sourceId);

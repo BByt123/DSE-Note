@@ -50,3 +50,9 @@ test('Every Economics question has a crop in its converted chapter PDF', () => {
     }
   }
 });
+
+test('Economics crops keep printed continuations and skip blank ones', () => {
+  const pagesFor = id => bank.questions.find(q => q.id === id).segments.map(s => s.page);
+  assert.deepEqual(pagesFor('econ-103-B1C03Q031'), [10, 11]);
+  assert.deepEqual(pagesFor('econ-106-B1C06Q507'), [60]);
+});

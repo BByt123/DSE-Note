@@ -123,6 +123,33 @@ try {
   assert.equal(graphPdf.suggestedFilename(), '505.pdf');
   assert.ok((await fs.readFile(await graphPdf.path())).equals(await fs.readFile(new URL('../bank/economics/pdf/505.pdf', import.meta.url))));
 
+  async function openMultipageQuiz(mode) {
+    await page.evaluate(mode => localStorage.setItem('economics-quiz-v1', JSON.stringify({
+      ids: ['econ-103-B1C03Q031'], responses: {}, current: 0, mode, finished: false,
+    })), mode);
+    await page.reload();
+    await page.waitForFunction(() => {
+      const images = Array.from(document.querySelectorAll('#economics-quiz-render img'));
+      return images.length === 2 && images.every(image => image.complete && image.naturalWidth > 0);
+    });
+    return page.locator('#economics-quiz-render img').evaluateAll(images => images.map(image => image.src));
+  }
+
+  const examPages = await openMultipageQuiz('exam');
+  assert.equal(await page.locator('#quiz-feedback').isVisible(), false);
+  await page.setViewportSize({width: 375, height: 844});
+  assert.deepEqual(await openMultipageQuiz('exercise'), examPages, 'Both modes use the same PDF page images');
+  const zoom = page.getByRole('button', {name: 'Enlarge PDF question'});
+  await zoom.click();
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
+  assert.ok(await page.locator('#economics-quiz-render').evaluate(paper => paper.scrollWidth > paper.clientWidth));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.locator('input[name="quiz-answer"][value="A"]').check();
+  assert.equal(await page.locator('#quiz-feedback').isVisible(), true);
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'true', 'Checking an answer keeps the PDF zoom');
+  await zoom.click();
+  assert.ok(await page.locator('#economics-quiz-render').evaluate(paper => paper.scrollWidth <= paper.clientWidth + 1));
+
   assert.deepEqual(errors, []);
   console.log('Economics browser checks passed: quizzes with PDF figures, saved questions, source downloads and mobile layout.');
 } finally {

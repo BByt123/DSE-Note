@@ -44,7 +44,7 @@ export async function renderSegment(source,segment,scale=1.6) {
  return canvas;
  } finally {entry.users--;trimCache();}
 }
-export async function renderQuestion(container,question,source,answer=false) {
+export async function renderQuestion(container,question,source,answer=false,{scale}={}) {
  if(!container)return;
  const segments=answer?question.answerSegments:question.segments;
  if(!segments.length) { const p=document.createElement('p');p.className='answer-text';p.textContent=answer?(question.answer?`Correct answer: ${question.answer}`:question.answerText):question.text;container.replaceChildren(p);return; }
@@ -52,7 +52,7 @@ export async function renderQuestion(container,question,source,answer=false) {
  const fragment=document.createDocumentFragment();
  try {
   for(const segment of segments) {
-   const canvas=await renderSegment(source,segment,Math.min(window.devicePixelRatio || 1,2)*1.3);
+   const canvas=await renderSegment(source,segment,scale??Math.min(window.devicePixelRatio || 1,2)*1.3);
    const image=document.createElement('img');
    image.src=canvas.toDataURL('image/png');
    image.alt=answer?(question.answerText || 'Marking scheme from the original source'):question.text;
