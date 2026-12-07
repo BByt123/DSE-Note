@@ -39,7 +39,16 @@ try {
   await page.locator('#topic-filter').selectOption({index: 1});
   await action('type-filter').filter({hasText: 'Multiple choice'}).click();
   assert.ok(await page.locator('.question-card').count() > 0);
+  await page.locator('#topic-filter').selectOption({label: 'B6 · Ch607 · Money and banking'});
+  await action('library-mode').filter({hasText: 'Files'}).click();
+  assert.equal(await page.locator('.file-item').count(), 1);
+  assert.equal(await page.locator('.file-item .source-pdf').getAttribute('href'), 'bank/economics/pdf/607.pdf');
   await page.locator('#topic-filter').selectOption('');
+  await page.locator('#source-search').fill('608.pdf');
+  assert.equal(await page.locator('.file-item').count(), 1);
+  assert.match(await page.locator('.file-item-title').textContent(), /Ch608 · Money supply and money creation/);
+  await page.locator('#source-search').clear();
+  await action('library-mode').filter({hasText: 'Questions'}).click();
 
   await action('quiz-config').click();
   assert.equal(await page.locator('[data-form="quiz"] [name="type"]').inputValue(), 'MC');
@@ -69,6 +78,14 @@ try {
   await page.goto(origin + 'economics/#sources');
   await page.locator('.file-item').first().waitFor();
   assert.equal(await page.locator('.file-item').count(), 35);
+  const chapterOptions = (await page.locator('#source-topic option').allTextContents()).slice(1).map(label => Number(label.match(/Ch(\d+)/)[1]));
+  const fileOrder = (await page.locator('.file-item-title').allTextContents()).map(label => parseInt(label, 10));
+  assert.deepEqual(fileOrder, chapterOptions);
+  assert.deepEqual(fileOrder, [...fileOrder].sort((a, b) => a - b));
+  await page.locator('#source-topic').selectOption({label: 'B6 · Ch607 · Money and banking'});
+  assert.equal(await page.locator('.file-item').count(), 1);
+  assert.match(await page.locator('.file-item-title').textContent(), /^607\.pdf/);
+  await page.locator('#source-topic').selectOption('');
   assert.match(await page.locator('.file-item .source-word').first().getAttribute('href'), /\.docx$/);
   assert.match(await page.locator('.file-item .source-original').first().getAttribute('href'), /\.doc$/);
   await download(page.locator('.file-item .source-word').first(), '.docx');

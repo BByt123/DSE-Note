@@ -15,6 +15,10 @@ test('Economics bank keeps renamed sources, topics and questions together', () =
   assert.deepEqual(bank.sources.slice(0, 3).map(source => source.name), ['101.docx', '102.docx', '103.docx']);
   assert.deepEqual(bank.sources.slice(-2).map(source => source.name), ['714.docx', '715.docx']);
   assert.deepEqual(bank.sources.slice(0, 3).map(source => source.sourceCode), ['101', '102', '103']);
+  assert.equal(bank.topics[20], 'B5 · Ch501 · Measurement of economic performance (I) - GDP and GNP');
+  assert.equal(bank.topics[26], 'B6 · Ch607 · Money and banking');
+  const topicBySource = new Map(bank.sources.map(source => [source.id, source.topic]));
+  for (const question of bank.questions) assert.equal(question.topic, topicBySource.get(question.sourceId), question.id);
 });
 
 test('Economics sources expose the converted chapter PDF and both Word editions', () => {
