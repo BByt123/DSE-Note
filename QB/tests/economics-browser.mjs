@@ -123,6 +123,16 @@ try {
   assert.equal(graphPdf.suggestedFilename(), '505.pdf');
   assert.ok((await fs.readFile(await graphPdf.path())).equals(await fs.readFile(new URL('../bank/economics/pdf/505.pdf', import.meta.url))));
 
+  await action('new-quiz').click();
+  const quizForm = page.locator('[data-form="quiz"]');
+  await quizForm.locator('[name="count"]').fill('3');
+  await quizForm.locator('button[type="submit"]').click();
+  await page.locator('h1', { hasText: 'Economics practice' }).waitFor({ timeout: 5000 });
+  assert.equal(new URL(page.url()).hash, '#quiz');
+  assert.equal(await page.locator('.quiz-numbers button').count(), 3);
+  assert.equal(await quizForm.isVisible(), false);
+  assert.equal(await page.locator('#quiz-feedback').isVisible(), false);
+
   async function openMultipageQuiz(mode) {
     await page.evaluate(mode => localStorage.setItem('economics-quiz-v1', JSON.stringify({
       ids: ['econ-103-B1C03Q031'], responses: {}, current: 0, mode, finished: false,
