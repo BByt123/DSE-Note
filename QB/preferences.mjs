@@ -1,6 +1,13 @@
 import {readStored,writeStored} from './lib.mjs';
 
 const dictionary={
+ 'All':'全部','Use all matching questions':'使用所有符合條件的題目','All matching questions':'所有符合條件的題目','Quiz progress':'測驗進度','Question range':'題目範圍',
+ 'Exercise':'練習','Exam':'考試','Feedback after each answer':'每題作答後顯示答案','Feedback after submission':'交卷後顯示答案','Save & exit':'儲存並離開','End early':'提前結束','Timer keeps running':'計時繼續進行',
+ 'HKDSE question bank':'香港中學文憑試題庫','Keyword, topic or ID':'關鍵字、主題或編號','Search':'搜尋','Filters':'篩選','Search files':'搜尋文件','Search results':'搜尋結果','Searching questions…':'正在搜尋題目…',
+ 'Choose topics':'選擇主題','Advanced settings':'進階設定','Select results':'選取搜尋結果','No topics selected':'尚未選擇主題','Select all':'全選',
+ 'Quiz mode':'測驗模式','Exercise · instant feedback':'練習 · 作答後顯示答案','Exam · feedback at end':'考試 · 交卷後顯示答案','Find a topic':'搜尋主題','No matching topics':'沒有符合的主題',
+ 'No recent sessions':'尚未有測驗紀錄','Progress':'進度','Delete session':'刪除紀錄','Delete all':'全部刪除','Left early':'中途離開','Leave & save':'儲存並離開','Submit quiz':'提交測驗','Close':'關閉',
+ 'Select questions from the library.':'從題目庫選取題目。','Remove saved question':'取消儲存','No matching files':'沒有符合的文件','Mistake notebook':'錯題簿',
  'HKDSE question banks':'香港中學文憑試題庫','Choose your study subject':'選擇學習科目','Subjects':'科目','Biology':'生物','Economics':'經濟','Oxford & Aristo':'牛津及雅集','Pearson':'培生','Library':'題目庫','Quizzes':'測驗','Progress saved in this browser':'學習進度儲存於此瀏覽器',
  'Economics Bank':'經濟題庫','HKDSE Economics':'香港中學文憑試經濟科','Economics Bank | DSE Study Library':'經濟題庫 | DSE 學習題庫','Your economics workspace':'經濟科學習工作區','Topic files':'課題文件','Pearson by topic':'培生分類題庫','Browse files':'瀏覽文件','PDF & Word exports':'PDF 與 Word','New category':'新增分類','Chapter':'章節','Preview':'預覽','Search chapter names or file numbers':'搜尋章節名稱或檔案編號','Search questions or IDs':'搜尋題目或編號','Economics practice':'經濟科練習',
  'Read complete book':'閱讀完整題庫','Download full DOCX with images':'下載含圖片的完整 DOCX','View complete illustrated book':'查看含圖片的完整題庫','Illustrated full book':'含圖片的完整題庫',
@@ -47,6 +54,10 @@ export function translate(text){
  let result=dictionary[trimmed];
  if(result===undefined){
   const patterns=[
+   [/^(\d+) left$/,m=>`剩餘 ${m[1]} 題`],
+   [/^(\d+) topics? selected$/,m=>`已選 ${m[1]} 個主題`],
+   [/^(\d+) topics$/,m=>`${m[1]} 個主題`],[/^1 question$/,()=> '1 題'],
+   [/^(\d+) questions · (\d+) topics · (Exercise|Exam) mode$/,m=>`${m[1]} 題 · ${m[2]} 個主題 · ${m[3]==='Exercise'?'練習':'考試'}模式`],
    [/^(\d+) matching questions$/,m=>m[1]+' 題符合條件'],
    [/^(\d[\d,]*) questions$/,m=>`${m[1]} 題`],[/^(\d[\d,]*) documents$/,m=>`${m[1]} 份文件`],[/^(\d+) source documents$/,m=>`${m[1]} 份原始文件`],
    [/^Question (\d+) of (\d+)$/,m=>`第 ${m[1]} 題，共 ${m[2]} 題`],[/^Question (\d+)$/,m=>`第 ${m[1]} 題`],[/^(\d+) of (\d+) answered$/,m=>`已答 ${m[1]} / ${m[2]} 題`],

@@ -35,9 +35,7 @@
 .bank-search input::placeholder { color: var(--muted) }
 .bank-search button { display: flex; align-items: center; gap: 9px; background: var(--green); color: var(--surface); padding: 0 21px; height: 44px; border-radius: 5px; font-size: 15px }
 .bank-search button:hover { background: var(--green-dark) }
-.suggestions { display: flex; justify-content: center; gap: 6px 22px; flex-wrap: wrap; margin-top: 8px }
-.suggestions button { color: var(--muted); font-size: 13px; min-height: 34px; font-weight: 500 }
-.suggestions button:hover, .all-matches:hover, .resume-link:hover b { color: var(--green); text-decoration: underline }
+.all-matches:hover, .resume-link:hover b { color: var(--green); text-decoration: underline }
 #resume, #search-results { max-width: 820px; margin: 0 auto 32px }
 .resume-link, .resume-link b, .result-head, .result-head button, .all-matches { display: flex; align-items: center; gap: 10px }
 .resume-link { padding: 16px; border-radius: 7px; background: var(--subject-tint); color: var(--subject-color); margin-bottom: 10px }
@@ -133,8 +131,6 @@
   .bank-search > svg { width: 18px; height: 18px }
   .bank-search button { width: 42px; height: 42px; justify-content: center; padding: 0 }
   .bank-search button span { display: none }
-  .suggestions { gap: 12px; margin-top: 4px }
-  .suggestions button { font-size: 12px }
   .resume-link { display: grid; grid-template-columns: 1fr auto; gap: 0; padding: 12px 14px }
   .resume-link b { grid-area: 1/2/3; gap: 4px }
   .resume-link > svg { display: none }
@@ -151,8 +147,6 @@
   .hub-footer { margin-top: 24px }
 }
 @media (max-width: 370px) {
-  .suggestions { gap: 8px }
-  .suggestions button { font-size: 11px }
   .shortcuts a { font-size: 12px; gap: 4px }
   .hub-preferences { gap: 4px }
   .theme-control::before { left: -2px }

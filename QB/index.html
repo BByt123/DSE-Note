@@ -20,7 +20,7 @@
       <div class="hub-preferences">
         <label class="preference-control">
           <i data-lucide="globe" aria-hidden="true"></i>
-          <select id="hub-language" aria-label="Language">
+          <select id="hub-language" aria-label="Language" disabled>
             <option value="en">English</option><option value="zh">繁體中文</option>
           </select>
           <i data-lucide="chevron-down" aria-hidden="true"></i>
@@ -29,7 +29,7 @@
           <i data-lucide="monitor" aria-hidden="true"></i>
           <i data-lucide="sun" aria-hidden="true"></i>
           <i data-lucide="moon" aria-hidden="true"></i>
-          <select id="hub-theme" aria-label="Appearance">
+          <select id="hub-theme" aria-label="Appearance" disabled>
             <option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option>
           </select>
           <i data-lucide="chevron-down" aria-hidden="true"></i>
@@ -42,13 +42,9 @@
       <h1 id="hub-title">HKDSE question bank</h1>
       <form class="bank-search" role="search">
         <i data-lucide="search" aria-hidden="true"></i>
-        <input type="search" id="bank-query" aria-label="Search questions" placeholder="Keyword, topic or ID" maxlength="200" required>
-        <button type="submit" aria-label="Search"><span>Search</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+        <input type="search" id="bank-query" aria-label="Search questions" placeholder="Keyword, topic or ID" maxlength="200" required disabled>
+        <button type="submit" aria-label="Search" disabled><span>Search</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
       </form>
-      <div class="suggestions">
-        <button type="button">Photosynthesis</button><button type="button">Genetics</button>
-        <button type="button">Elasticity</button><button type="button">Inflation</button>
-      </div>
     </header>
     <section id="search-results" aria-live="polite" hidden></section>
     <section id="resume" aria-label="Continue quiz" hidden></section>

@@ -1,4 +1,4 @@
-import {escapeHtml as e, TYPES, sampleQuestions, filterQuestions} from './lib.mjs';
+import {escapeHtml as e, TYPES} from './lib.mjs';
 import {libraryLink} from './questions.mjs';
 import {language, theme, translate} from './preferences.mjs';
 
@@ -106,7 +106,7 @@ export function libraryScreen({view, collection, filters, libraryMode, topics, p
   const types = Object.entries(TYPES).filter(([key])=>publishers || key!=='Essay');
   const typeTabs = [['','All questions'], ...types].map(([key,label])=>
     `<button data-action="type-filter" data-type="${key}" aria-pressed="${filters.type===key}" class="${filters.type===key?'active':''}">${label}</button>`).join('');
-  const placeholder = files ? 'Search files' : 'Keyword, topic or ID';
+  const placeholder = files ? 'Search files' : 'Search questions';
   document.querySelector('#main').innerHTML = `
     <section class="page-heading library-heading">
       <h1 ${collection?'data-content':''}>${e(title)}</h1>
@@ -140,7 +140,7 @@ export function questionResults({items, filters, page, selected, view, questionC
   const saved = view==='saved', collection = view==='collection';
   const empty = !filtered && (saved || collection);
   const controls = `<div class="results-toolbar">
-    <span role="status">${items.length.toLocaleString()} questions</span>
+    <span role="status">${items.length.toLocaleString()} ${items.length===1?'question':'questions'}</span>
     ${filtered?'<button class="text-button" data-action="clear-filters">Clear filters</button>':''}
     ${items.length?`<label class="select-page"><input type="checkbox" id="select-page" ${visible.every(q=>selected.has(q.id))?'checked':''}>Select this page</label>
     <label class="sort-label">${icon('arrow-up-down')}<select id="sort" aria-label="Sort by">
@@ -163,17 +163,29 @@ export function questionResults({items, filters, page, selected, view, questionC
   return page;
 }
 
-export function studyTools(quiz, personal) {
+export function studyTools(subject, bank, quiz, personal) {
+  const ongoing = quiz && !quiz.finished;
+  const answered = ongoing && quiz.ids.filter(id=>String(quiz.responses[id] || '').trim()).length;
   const tools = [
     ['library','library','Question library','mint'],
     ['quiz','notebook-pen','Practice quizzes','blue'],
     ['saved','bookmark','Saved questions','rose'],
     ['sources','files','Source documents','lilac'],
   ];
-  return `<section class="hub-section" aria-label="Study tools">
-    <div class="section-title"><h2>Study tools</h2>
-      ${quiz && !quiz.finished?`<button class="text-button" data-action="navigate" data-view="quiz">${icon('play')}Continue quiz</button>`:''}
+  return `<section class="home-heading">
+    <div class="section-title">
+      <h1>${subject}</h1>
+      <button class="button primary" data-action="${ongoing?'navigate':'quiz-config'}" ${ongoing?'data-view="quiz"':''}>${icon(ongoing?'play':'list-checks')}${ongoing?'Resume quiz':'Create a quiz'}</button>
     </div>
+    <div class="home-stats">
+      ${ongoing ? `<span>${answered} of ${quiz.ids.length} answered</span><progress value="${answered}" max="${quiz.ids.length}" aria-label="Questions answered"></progress>` : `<span>${bank.questions.length.toLocaleString()} questions</span><span>${bank.topics.length} topics</span><span>${bank.sources.length} documents</span>`}
+    </div>
+    <form class="home-search" role="search">
+      <label class="search-field">${icon('search')}<input type="search" aria-label="Search questions" name="query" placeholder="Keyword, topic or ID" required></label>
+      <button class="button secondary" type="submit">Search</button>
+    </form>
+  </section>
+  <section class="hub-section" aria-label="Study tools">
     <div class="hub-grid">${tools.map(([view,symbol,label,color])=>`
       <button class="hub-tile" data-action="navigate" data-view="${view}">
         <span class="hub-icon ${color}">${icon(symbol)}</span>
@@ -183,6 +195,29 @@ export function studyTools(quiz, personal) {
       </button>`).join('')}
     </div>
   </section>`;
+}
+
+document.addEventListener('submit', event => {
+  if (!event.target.matches('.home-search')) return;
+  event.preventDefault();
+  location.hash = libraryLink(event.target.elements.query.value.trim());
+});
+
+export function quizIntro(subject, history) {
+  return `<section class="page-heading"><h1>Practice quizzes</h1></section>
+    <section class="quiz-intro">
+      <div class="quiz-intro-art"><img src="assets/${subject.toLowerCase()}.webp" width="1200" height="520" alt=""></div>
+      <div><h2>${subject} practice</h2>
+        <button class="button primary" data-action="quiz-config">${icon('list-checks')}Set up a quiz</button>
+      </div>
+    </section>
+    <section class="history-section">
+      <div class="section-title"><h2>Recent sessions</h2>${history.length?`<button class="text-button danger-text" data-action="clear-history">${icon('trash-2')}Delete all</button>`:''}</div>
+      ${history.length?`<div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Questions</th><th>Progress</th><th>Result</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>${history.map(h=>`<tr><td>${e(new Date(h.date).toLocaleDateString())}</td><td>${e(h.count)}</td><td>${e(h.answered ?? 0)} / ${e(h.count)}</td><td>${h.status==='left'?'Left early':h.total?`${Math.round(h.correct/h.total*100)}%`:'Completed'}</td><td><button class="icon-button" data-action="delete-history" title="Delete session" aria-label="Delete session" data-id="${e(h.id)}">${icon('trash-2')}</button></td></tr>`).join('')}</tbody>
+      </table></div>`:'<div class="empty-history">No recent sessions</div>'}
+    </section>`;
 }
 
 export function bookList({books, publisher, heading, browseLabel, browseAction}) {

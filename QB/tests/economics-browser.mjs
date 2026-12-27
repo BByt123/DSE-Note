@@ -28,7 +28,7 @@ try {
   assert.equal(await page.locator('.subject-card').count(), 2);
   await page.locator('.economics-card').click();
   await page.locator('main h1').waitFor();
-  assert.equal(await page.locator('main h1').textContent(), 'Your economics workspace');
+  assert.equal(await page.locator('main h1').textContent(), 'Economics');
   assert.equal(await page.locator('.hub-tile').count(), 4);
   assert.equal((await page.locator('.book-cover strong').first().textContent()).trim(), '101');
 
@@ -51,6 +51,8 @@ try {
   await action('library-mode').filter({hasText: 'Questions'}).click();
 
   await action('quiz-config').click();
+  await page.locator('#quiz-all-topics').check();
+  await page.locator('.quiz-advanced summary').click();
   assert.equal(await page.locator('[data-form="quiz"] [name="type"]').inputValue(), 'MC');
   assert.match(await page.locator('.quiz-topic-list label').first().textContent(), /^B1 · Ch101 ·/);
   await page.locator('[data-form="quiz"] [name="type"]').selectOption('MC');
@@ -143,6 +145,8 @@ try {
 
   await action('new-quiz').click();
   const quizForm = page.locator('[data-form="quiz"]');
+  await quizForm.locator('#quiz-all-topics').check();
+  await quizForm.locator('.quiz-advanced summary').click();
   await quizForm.locator('[name="count"]').fill('3');
   await quizForm.locator('button[type="submit"]').click();
   await page.locator('h1', { hasText: 'Economics practice' }).waitFor({ timeout: 5000 });

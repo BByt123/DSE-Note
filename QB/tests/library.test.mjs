@@ -44,6 +44,15 @@ test('restored quiz rejects missing IDs and clamps corrupt progress',()=>{
  assert.equal(result.finished,false);
  assert.deepEqual(result.responses,{a:'B'});
 });
+test('a full bank can be sampled and resumed past question 50',()=>{
+ const bank=Array.from({length:4371},(_,i)=>({id:`q${i}`,type:'MC',answer:'A'}));
+ const items=sampleQuestions(bank,bank.length);
+ const ids=items.map(q=>q.id);
+ const restored=restoreQuiz({ids,current:4370,responses:{[ids[0]]:'B',[ids[4370]]:'A'}},bank.map(q=>q.id));
+ assert.deepEqual(restored.ids,ids);
+ assert.equal(restored.current,4370);
+ assert.equal(scoreQuiz(items,restored.responses).answered,2);
+});
 test('filenames and multipage crops stay within supported bounds',()=>{
  assert.equal(safeFilename('../Test:paper?. '),'..Testpaper');
  assert.equal(safeFilename('  '),'biology-question-bank');

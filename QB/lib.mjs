@@ -120,7 +120,7 @@ export function addIncorrectAnswersToNotebook(questions,responses,personal){
 }
 export function restoreQuiz(raw, validIds) {
  const known=new Set(validIds);
- if(!raw || !Array.isArray(raw.ids) || !raw.ids.length || raw.ids.length>50 || !raw.ids.every(id=>known.has(id)) || !raw.responses || typeof raw.responses!=='object') return null;
+ if(!raw || !Array.isArray(raw.ids) || !raw.ids.length || !raw.ids.every(id=>known.has(id)) || !raw.responses || typeof raw.responses!=='object') return null;
  const ids=[...new Set(raw.ids)];
  const marks=Object.fromEntries(ids.filter(id=>Number.isFinite(Number(raw.marks?.[id]))).map(id=>[id,Math.max(0,Number(raw.marks[id]))]));
  const aiChats=Object.fromEntries(ids.flatMap(id=>{

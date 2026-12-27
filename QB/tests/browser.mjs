@@ -91,6 +91,8 @@ try {
  }
  await action('clear-filters').click();
  await action('quiz-config').click();
+ await page.locator('#quiz-all-topics').check();
+ await page.locator('.quiz-advanced summary').click();
  assert.equal(await page.locator('[data-form="quiz"] [name="type"]').inputValue(),'MC');
  await page.locator('#quiz-publisher').selectOption('Aristo');
  await page.locator('[data-form="quiz"] [name="type"]').selectOption('MC');
@@ -104,11 +106,13 @@ try {
  const ids=await page.evaluate(()=>JSON.parse(localStorage.getItem('biology-quiz-v1')).ids);
  const answers=ids.map(id=>indexedBank.questions.find(q=>q.id===id).answer);
  await page.locator(`[name="quiz-answer"][value="${answers[0]}"]`).check();
- assert.equal(await page.locator('.quiz-navigation>p').textContent(),'1 of 3 answered');
+ assert.equal(await page.locator('.quiz-progress strong').textContent(),'1 of 3 answered');
+ assert.equal(await page.locator('.quiz-progress-left').textContent(),'2 left');
  await action('quiz-next').click();
  await page.locator(`[name="quiz-answer"][value="${answers[1]}"]`).check();
  await page.reload();await page.locator('.quiz-numbers').waitFor();
- assert.equal(await page.locator('.quiz-navigation>p').textContent(),'2 of 3 answered');
+ assert.equal(await page.locator('.quiz-progress strong').textContent(),'2 of 3 answered');
+ assert.equal(await page.locator('.quiz-progress-left').textContent(),'1 left');
  assert.ok(await page.locator(`[name="quiz-answer"][value="${answers[1]}"]`).isChecked());
  const raw=await page.evaluate(()=>JSON.parse(localStorage.getItem('biology-quiz-v1')));
  assert.equal(new Set(raw.ids).size,3);
@@ -117,6 +121,7 @@ try {
  assert.equal(await page.locator('[name="quiz-answer"]:disabled').count(),4);
  await page.screenshot({path:'test-results/quiz.png'});
  await action('new-quiz').click();
+ await page.locator('.quiz-advanced summary').click();
  await page.locator('#quiz-publisher').selectOption('Aristo');
  await page.locator('#quiz-all-topics').uncheck();
  await page.locator('[name="topics"]').first().check();
@@ -126,7 +131,10 @@ try {
  await page.locator('[data-form="quiz"] [name="minutes"]').fill('1');
  await page.locator('[data-form="quiz"] button[type="submit"]').click();
  await page.locator('#written-answer').fill('A written practice response.');
- assert.equal(await page.locator('.quiz-navigation>p').textContent(),'1 of 2 answered');
+ assert.equal(await page.locator('.quiz-progress strong').textContent(),'1 of 2 answered');
+ await page.locator('#written-answer').fill('  ');
+ assert.equal(await page.locator('.quiz-progress-left').textContent(),'2 left');
+ await page.locator('#written-answer').fill('A written practice response.');
  const writtenQuiz=await page.evaluate(()=>JSON.parse(localStorage.getItem('biology-quiz-v1')));
  assert.ok(writtenQuiz.ids.every(id=>{const q=indexedBank.questions.find(q=>q.id===id);return canonicalTopic(q.topic)===quizTopic && q.type==='SQ';}));
  await page.reload();await page.locator('#written-answer').waitFor();

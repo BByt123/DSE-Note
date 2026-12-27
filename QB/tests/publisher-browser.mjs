@@ -66,6 +66,7 @@ try{
  assert.deepEqual(await fs.readFile('test-results/oxford-original.docx'),await fs.readFile(originalWord.downloadPath));
  await page.goto(origin+'#quiz');await action('quiz-config').first().click();
  const form=page.locator('[data-form="quiz"]');
+ await form.locator('.quiz-advanced summary').click();
  await page.locator('#quiz-publisher').selectOption('Oxford');
  await form.locator('[name="type"]').selectOption('MC');
  await page.locator('#quiz-all-topics').uncheck();
@@ -81,7 +82,7 @@ try{
  await answer.check();
  await page.reload();await page.locator('#quiz-render .answer-text').waitFor();assert.ok(await answer.isChecked());
  await action('finish-quiz').click();await page.locator('#quiz-answer-render .answer-text').waitFor();
- await action('new-quiz').click();await page.locator('#quiz-publisher').selectOption('Oxford');
+ await action('new-quiz').click();await form.locator('.quiz-advanced summary').click();await page.locator('#quiz-publisher').selectOption('Oxford');
  await form.locator('[name="pool"]').selectOption('saved');assert.equal(await form.locator('button[type="submit"]').isDisabled(),true);
  await form.locator('[name="pool"]').selectOption('all');
  await form.locator('[name="type"]').selectOption('SQ');await page.locator('#quiz-all-topics').check();
@@ -89,7 +90,7 @@ try{
  await page.locator('#written-answer').fill('Oxford written response');quiz=await rawQuiz();
  assert.ok(quiz.ids.every(id=>questions.get(id).publisher==='Oxford' && questions.get(id).type==='SQ'));
  await action('finish-quiz').click();assert.ok((await page.locator('#quiz-answer-render').textContent()).length>10);
- await action('new-quiz').click();await page.locator('#quiz-publisher').selectOption('Aristo');
+ await action('new-quiz').click();await form.locator('.quiz-advanced summary').click();await page.locator('#quiz-publisher').selectOption('Aristo');
  await form.locator('[name="type"]').selectOption('MC');await page.locator('#quiz-all-topics').check();
  await form.locator('[name="count"]').fill('3');await form.locator('button[type="submit"]').click();
  await page.locator('#quiz-render .question-image').first().waitFor();quiz=await rawQuiz();
@@ -103,7 +104,9 @@ try{
  await action('finish-quiz').click();
  await page.reload();await page.locator('.quiz-question-heading .quiz-bookmark').waitFor();
  assert.equal(await page.locator('.quiz-question-heading .quiz-bookmark').getAttribute('aria-pressed'),'true');
- await page.goto(origin+'#saved');await page.locator('#publisher-filter').selectOption('');
+ await page.goto(origin+'#saved');
+ await page.locator('.filter-toggle').click();
+ await page.locator('#publisher-filter').selectOption('');
  await page.locator('#topic-filter').selectOption('');await page.locator('#search').fill('');
  await page.locator('.question-card').waitFor();assert.equal(await page.locator('.question-card').count(),1);
  assert.equal(await page.locator('.question-card .bookmark').getAttribute('aria-pressed'),'true');
@@ -121,8 +124,12 @@ try{
  await action('view-source').click();await page.locator('.document-text').first().waitFor();await action('back-to-question').click();
  await page.keyboard.press('Escape');
  await page.setViewportSize({width:375,height:844});await page.locator('#language-select').selectOption('zh');
- await action('quiz-config').click();await page.locator('#quiz-publisher').selectOption('Oxford');
- assert.match(await page.locator('#quiz-available').textContent(),/題符合條件/);
+ await action('quiz-config').click();
+ assert.equal(await form.locator('[name="topics"]:checked').count(),1);
+ assert.match(await form.locator('legend').textContent(),/選擇主題/);
+ await form.locator('.quiz-advanced summary').click();
+ await page.locator('#quiz-publisher').selectOption('Oxford');
+ assert.match(await page.locator('#quiz-available').textContent(),/所有符合條件的題目|題符合條件/);
  assert.ok(await form.locator('[name="topics"]').first().evaluate(el=>el.getBoundingClientRect().width<=20),'Topic checkbox stays compact on phones');
  assert.ok(await form.locator('.quiz-topic-list label').first().evaluate(el=>el.getBoundingClientRect().height<80),'Topic text remains readable on phones');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

@@ -85,10 +85,6 @@ input.form.addEventListener('submit', event => {
   else clearSearch();
 });
 input.addEventListener('input', () => { if (!input.value) clearSearch(); });
-for (const button of document.querySelectorAll('.suggestions button')) {
-  const keyword = button.textContent;
-  button.addEventListener('click', () => { input.value = keyword; input.form.requestSubmit(); });
-}
 window.addEventListener('hashchange', showResults);
 window.addEventListener('pageshow', refreshProgress);
 window.addEventListener('storage', refreshProgress);
@@ -107,3 +103,4 @@ languageSelect.addEventListener('change', () => {
 themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
 showResults();
 renderPreferences();
+for (const control of [languageSelect, themeSelect, input, input.form.querySelector('button')]) control.disabled = false;

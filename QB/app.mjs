@@ -1,6 +1,7 @@
 import {loadBiology} from './questions.mjs';
-import {readRoute,emptyFilters,libraryScreen,questionResults,renderWorkspace,studyTools,bookList,paperLink,updatePaperShortcut} from './workspace.mjs';
-import {TYPES,escapeHtml as e,filterQuestions,sampleQuestions,scoreQuiz,addIncorrectAnswersToNotebook,findMistakeNotebook,isMistakeNotebook,MISTAKE_NOTEBOOK_NAME,validateBackup,restoreQuiz,readStored,writeStored,removeStored} from './lib.mjs';
+import {configureQuiz, quizNavigation, quizProgress, recordQuizAnswer, revealQuizNumber} from './practice.mjs';
+import {quizIntro,readRoute,emptyFilters,libraryScreen,questionResults,renderWorkspace,studyTools,bookList,paperLink,updatePaperShortcut} from './workspace.mjs';
+import {TYPES,escapeHtml as e,filterQuestions,scoreQuiz,addIncorrectAnswersToNotebook,findMistakeNotebook,isMistakeNotebook,MISTAKE_NOTEBOOK_NAME,validateBackup,restoreQuiz,readStored,writeStored,removeStored} from './lib.mjs';
 import {renderQuestion,sourcePage,sourcePageCount} from './rendering.mjs';
 import {exportPaper,exportSourcePdf,downloadBlob,chooseSaveLocation} from './exports.mjs';
 import {CHAPTERS,canonicalTopic,topicLabel,topicOrder} from './taxonomy.mjs';
@@ -78,8 +79,7 @@ function renderHome(){
    id:s.id, code:s.topic.split(' · ')[0], title:topicLabel(s.topic,language).split(' · ').slice(1).join(' · '),
    edition:s.illustratedDocumentId?'Illustrated full book':'Text preview',
   }));
- $('#main').innerHTML=`<section class="home-heading"><div class="eyebrow">HKDSE Biology</div><h1>Your study workspace</h1><div class="home-stats"><span><strong>${bank.questions.length.toLocaleString()}</strong> Quiz questions</span><span><strong>${bank.sources.length}</strong> Full documents</span><span><strong>34</strong> Oxford chapters</span></div></section>
-  ${studyTools(quiz,personal)}
+ $('#main').innerHTML=`${studyTools('Biology',bank,quiz,personal)}
   ${bookList({books,publisher:'Oxford',heading:'Oxford question banks',browseLabel:'Browse Oxford',browseAction:'data-action="browse-oxford"'})}
   ${paperLink('data-action="browse-library"')}`;
 }
@@ -226,38 +226,15 @@ function saveCollectionDialog(){
  if(!selected.size)return toast('Select questions to add to a collection.');
  openModal(`${modalHeader('Add to a collection',`${selected.size} selected questions`)}<form class="dialog-body" data-form="add-collection"><label>Collection<select name="collection"><option value="">Create a new collection</option>${personal.collections.map(c=>`<option value="${e(c.id)}">${e(c.name)}</option>`).join('')}</select></label><label>New collection name<input name="name" maxlength="80" placeholder="e.g. Next week revision"></label><button class="button primary" type="submit">${icon('folder-plus')}Add questions</button></form>`);
 }
+function startSession(next, requested){
+ if(!next.ids.length){toast('No matching questions');return;}
+ quiz=next;saveQuiz();$('#dialog').close();navigate('quiz');
+ if(next.ids.length<requested)toast(`Started with ${next.ids.length} available questions.`);
+}
 function quizConfig(){
- const defaultType=filters.type || 'MC';
- openModal(`${modalHeader('Create a practice quiz','A new set for your next study session.')}<form class="dialog-body" data-form="quiz"><fieldset><legend>Topics</legend><label class="checkbox-label"><input type="checkbox" id="quiz-all-topics" ${!filters.topic?'checked':''}> All topics</label><div class="quiz-topic-list">${topics().map(t=>`<label class="checkbox-label"><input type="checkbox" name="topics" value="${e(t)}" ${!filters.topic || filters.topic===t?'checked':''}>${e(t)}</label>`).join('')}</div></fieldset><div class="form-grid"><label>Question type<select name="type"><option value="">Mixed questions</option>${Object.entries(TYPES).map(([key,name])=>`<option value="${key}" ${defaultType===key?'selected':''}>${name}</option>`).join('')}</select></label><label>Quiz mode<select name="mode"><option value="exercise">Exercise · reveal after each answer</option><option value="exam">Exam · reveal after submit</option></select></label><label>Number of questions<input name="count" type="number" min="1" max="50" value="10" required></label><label>Time limit (minutes)<input name="minutes" type="number" min="0" max="180" value="0" required></label><label>Question pool<select name="pool"><option value="all">Entire library</option><option value="saved">Saved questions</option>${selected.size?'<option value="selected">Selected questions</option>':''}${personal.collections.map(c=>`<option value="${e(c.id)}">${e(c.name)}</option>`).join('')}</select></label></div><p class="field-error" id="quiz-config-error" role="alert"></p><button class="button primary full" type="submit">${icon('play')}Start quiz</button></form>`,'quiz-config-dialog');
- const form=$('[data-form="quiz"]');
- form.insertAdjacentHTML('afterbegin',`<label class="quiz-publisher-field"><span>Question bank</span><select id="quiz-publisher" name="publisher"><option value="">Oxford and Aristo</option>${['Oxford','Aristo'].map(p=>`<option value="${p}" ${filters.publisher===p?'selected':''}>${p}</option>`).join('')}</select></label><p class="quiet quiz-bank-note">Oxford quizzes use standalone text questions; questions needing missing figures are excluded.</p><p class="quiet quiz-available" id="quiz-available" role="status"></p>`);
- updateQuizConfig();
- icons();
-}
-function quizPool(form){
- const pool=form.elements.pool.value;
- const ids=pool==='saved'?personal.bookmarks:pool==='selected'?[...selected]:personal.collections.find(c=>c.id===pool)?.ids;
- return filterQuestions(bank.questions,{publisher:form.elements.publisher.value,type:form.elements.type.value,overrides:personal.overrides,collectionIds:ids || null});
-}
-function updateQuizConfig(){
- const form=$('[data-form="quiz"]');if(!form)return;
- const counts=new Map();quizPool(form).forEach(q=>{const topic=effective(q).topic;counts.set(topic,(counts.get(topic) || 0)+1);});
- const inputs=[...form.querySelectorAll('[name="topics"]')],all=$('#quiz-all-topics'),selectAll=all.checked;
- inputs.forEach(input=>{const count=counts.get(input.value) || 0;input.disabled=!count;if(!count)input.checked=false;else if(selectAll)input.checked=true;input.parentElement.lastChild.textContent=`${topicLabel(input.value,language)} (${count})`;input.parentElement.classList.toggle('unavailable',!count);});
- const enabled=inputs.filter(input=>!input.disabled),checked=enabled.filter(input=>input.checked);
- all.disabled=!enabled.length;all.checked=!!enabled.length && checked.length===enabled.length;all.indeterminate=!!checked.length && checked.length<enabled.length;
- const count=checked.reduce((n,input)=>n+counts.get(input.value),0);
- $('#quiz-available').textContent=translate(`${count} matching questions`);
- form.querySelector('button[type="submit"]').disabled=!count;
- $('#quiz-config-error').textContent='';
+ configureQuiz({biology:true,bank,personal,selected,filters,view,collectionId,effective,modalHeader,openModal,start:startSession});
 }
 function quizQuestions(){return (quiz?.ids || []).map(id=>questionsById.get(id)).filter(Boolean).map(effective);}
-function updateAnswered(){
- const items=quizQuestions(),score=scoreQuiz(items,quiz.responses);
- const status=$('.quiz-navigation>p');if(status)status.textContent=`${score.answered} of ${items.length} answered`;
- const nav=$(`[data-action="quiz-jump"][data-index="${quiz.current}"]`);
- nav?.classList.toggle('answered',Boolean(String(quiz.responses[items[quiz.current]?.id] || '').trim()));
-}
 function quizResponse(q){return String(quiz?.responses?.[q.id] || '').trim();}
 function quizFeedbackVisible(q){return Boolean(quiz?.finished || (quiz?.mode==='exercise' && quizResponse(q)));}
 function aiTutorMarkup(q){
@@ -286,21 +263,21 @@ function recordQuizHistory(status='completed'){
 function addQuizLeaveButtons(){
  if(!quiz || quiz.finished)return;
  const actions=$('.heading-actions') || $('.page-heading');
- actions?.insertAdjacentHTML('beforeend',`<button class="button secondary" data-action="leave-quiz">${icon('log-out')}Leave & save</button>`);
- $('.quiz-navigation')?.insertAdjacentHTML('beforeend',`<button class="text-button" data-action="leave-quiz">${icon('log-out')}Leave & save</button>`);
+ actions?.insertAdjacentHTML('beforeend',`<button class="button secondary" data-action="save-exit">${icon('log-out')}Save & exit</button>`);
+ $('.quiz-navigation')?.insertAdjacentHTML('beforeend',`<button class="text-button" data-action="leave-quiz">${icon('square')}End early</button>`);
  icons();
 }
 function renderQuiz(){
  if(quiz && quizQuestions().length){renderActiveQuiz();return;}
- $('#main').innerHTML=`<section class="page-heading"><div><div class="eyebrow">MAKE TIME FOR PRACTICE</div><h1>Practice quizzes</h1></div></section><section class="quiz-intro"><div class="quiz-intro-art"><img src="assets/biology.webp" width="1200" height="520" alt=""></div><div><h2>Biology practice</h2><button class="button primary" data-action="quiz-config">${icon('shuffle')}Set up a quiz</button></div></section><section class="history-section"><div class="section-title"><h2>Recent sessions</h2>${personal.history.length?`<button class="text-button danger-text" data-action="clear-history">${icon('trash-2')}Delete all</button>`:''}</div>${personal.history.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Questions</th><th>Progress</th><th>Result</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${personal.history.map(h=>`<tr><td>${e(new Date(h.date).toLocaleDateString())}</td><td>${e(h.count)}</td><td>${e(h.answered ?? 0)} / ${e(h.count)}</td><td>${h.status==='left'?'Left early':h.total?`${Math.round(h.correct/h.total*100)}%`:'Completed'}</td><td>${iconButton('delete-history','trash-2','Delete session',`data-id="${e(h.id)}"`)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty-history">Your quiz sessions will appear here.</div>'}</section>`;
- icons();
+ $('#main').innerHTML=quizIntro('Biology',personal.history);icons();
 }
  async function renderActiveQuiz(){
   const items=quizQuestions();if(!items.length)return;
   quiz.current=Math.max(0,Math.min(quiz.current || 0,items.length-1));
   const q=items[quiz.current],result=scoreQuiz(items,quiz.responses),reveal=quizFeedbackVisible(q),atEnd=quiz.current===items.length-1;
-  $('#main').innerHTML=`<section class="page-heading"><div><div class="eyebrow">${quiz.finished?'SESSION COMPLETE':'IN PRACTICE'}</div><h1>${quiz.finished?'Your quiz results':'Biology practice'}</h1><p>${items.length} questions · ${[...new Set(items.map(item=>item.topic))].length} topics · ${quiz.mode==='exercise'?'Exercise':'Exam'} mode</p></div><div class="heading-actions">${!quiz.finished&&quiz.deadline?`<span class="timer">${icon('timer')}<span id="quiz-timer"></span></span>`:''}<button class="button ${quiz.finished?'secondary':'primary'}" data-action="${quiz.finished?'new-quiz':'finish-quiz'}">${icon(quiz.finished?'plus':'flag')}${quiz.finished?'New quiz':'Finish quiz'}</button></div></section>${quiz.finished?`<section class="quiz-score"><div><strong>${result.percent===null?'Complete':result.percent+'%'}</strong><span>${result.total?'Multiple-choice score':'Written practice'}</span></div><div><strong>${result.correct} / ${result.total}</strong><span>Correct MC answers</span></div><div><strong>${result.answered} / ${result.count}</strong><span>Questions answered</span></div><button class="button secondary" data-action="quiz-to-paper">${icon('file-stack')}Add quiz to paper</button></section>`:''}<div class="quiz-workspace"><aside class="quiz-navigation"><h2>Questions</h2><div class="quiz-numbers">${items.map((item,i)=>{const itemReveal=quiz.finished||(quiz.mode==='exercise'&&quizResponse(item));const state=itemReveal&&item.answer?(quiz.responses[item.id]===item.answer?'correct':'incorrect'):'';return `<button class="${i===quiz.current?'current':''} ${quiz.responses[item.id]?'answered':''} ${state}" data-action="quiz-jump" data-index="${i}" aria-label="Question ${i+1}" ${i===quiz.current?'aria-current="step"':''}>${i+1}</button>`;}).join('')}</div><p class="quiet">${result.answered} of ${items.length} answered</p>${quiz.finished?'':'<button class="text-button danger-text" data-action="discard-quiz">Discard session</button>'}</aside><section class="quiz-question"><div class="quiz-question-heading"><span class="type-badge ${q.type.toLowerCase()}">${TYPES[q.type]}</span><span>Question ${quiz.current+1} of ${items.length}</span><span class="quiz-publisher">${e(q.publisher)}</span><span class="quiet">${e(q.code)}</span></div><div id="quiz-render" class="question-render"></div>${q.type==='MC'?`<fieldset class="answer-options"><legend>Your answer</legend>${['A','B','C','D'].map(letter=>{const state=reveal&&q.answer?(q.answer===letter?'correct-option':quiz.responses[q.id]===letter?'incorrect-option':''):'';return `<label class="answer-option ${quiz.responses[q.id]===letter?'chosen':''} ${state}"><input type="radio" name="quiz-answer" value="${letter}" ${quiz.responses[q.id]===letter?'checked':''} ${quiz.finished?'disabled':''}><span>${letter}</span>${reveal&&q.answer===letter?icon('check'):''}</label>`;}).join('')}</fieldset>`:`<label class="written-answer">Your answer<textarea id="written-answer" rows="6" placeholder="Write your response..." ${quiz.finished?'readonly':''}>${e(quiz.responses[q.id]||'')}</textarea></label>`}${quizReviewMarkup(q,reveal)}<div class="quiz-question-footer"><button class="button secondary" data-action="quiz-prev" ${quiz.current===0?'disabled':''}>${icon('chevron-left')}Previous</button><button class="button secondary" data-action="quiz-next">${atEnd?icon('check')+'Submit quiz':'Next'+icon('chevron-right')}</button></div></section></div>`;
-  icons();addMistakeNotebookShortcut();updateTimer();addQuizLeaveButtons();
+  $('#main').innerHTML=`<section class="page-heading"><div><div class="eyebrow">${quiz.finished?'SESSION COMPLETE':'IN PRACTICE'}</div><h1>${quiz.finished?'Your quiz results':'Biology practice'}</h1><p>${items.length} questions · ${[...new Set(items.map(item=>item.topic))].length} topics · ${quiz.mode==='exercise'?'Exercise':'Exam'} mode</p></div><div class="heading-actions">${!quiz.finished&&quiz.deadline?`<span class="timer">${icon('timer')}<span id="quiz-timer"></span></span>`:''}<button class="button ${quiz.finished?'secondary':'primary'}" data-action="${quiz.finished?'new-quiz':'finish-quiz'}">${icon(quiz.finished?'plus':'flag')}${quiz.finished?'New quiz':'Finish quiz'}</button></div></section>${quiz.finished?`<section class="quiz-score"><div><strong>${result.percent===null?'Complete':result.percent+'%'}</strong><span>${result.total?'Multiple-choice score':'Written practice'}</span></div><div><strong>${result.correct} / ${result.total}</strong><span>Correct MC answers</span></div><div><strong>${result.answered} / ${result.count}</strong><span>Questions answered</span></div><button class="button secondary" data-action="quiz-to-paper">${icon('file-stack')}Add quiz to paper</button></section>`:''}${quiz.finished?'':quizProgress(result)}
+    <div class="quiz-workspace">${quizNavigation(quiz,items)}<section class="quiz-question"><div class="quiz-question-heading"><span class="type-badge ${q.type.toLowerCase()}">${TYPES[q.type]}</span><span>Question ${quiz.current+1} of ${items.length}</span><span class="quiz-publisher">${e(q.publisher)}</span><span class="quiet">${e(q.code)}</span></div><div id="quiz-render" class="question-render"></div>${q.type==='MC'?`<fieldset class="answer-options"><legend>Your answer</legend>${['A','B','C','D'].map(letter=>{const state=reveal&&q.answer?(q.answer===letter?'correct-option':quiz.responses[q.id]===letter?'incorrect-option':''):'';return `<label class="answer-option ${quiz.responses[q.id]===letter?'chosen':''} ${state}"><input type="radio" name="quiz-answer" value="${letter}" ${quiz.responses[q.id]===letter?'checked':''} ${quiz.finished?'disabled':''}><span>${letter}</span>${reveal&&q.answer===letter?icon('check'):''}</label>`;}).join('')}</fieldset>`:`<label class="written-answer">Your answer<textarea id="written-answer" rows="6" placeholder="Write your response..." ${quiz.finished?'readonly':''}>${e(quiz.responses[q.id]||'')}</textarea></label>`}${quizReviewMarkup(q,reveal)}<div class="quiz-question-footer"><button class="button secondary" data-action="quiz-prev" ${quiz.current===0?'disabled':''}>${icon('chevron-left')}Previous</button><button class="button secondary" data-action="quiz-next">${atEnd?icon('check')+'Submit quiz':'Next'+icon('chevron-right')}</button></div></section></div>`;
+  icons();addMistakeNotebookShortcut();updateTimer();addQuizLeaveButtons();revealQuizNumber();
   const savedInQuiz=personal.bookmarks.includes(q.id),bookmarkLabel=translate(savedInQuiz?'Remove bookmark':'Save question');
   $('.quiz-question-heading').insertAdjacentHTML('beforeend',`<button class="icon-button bookmark quiz-bookmark ${savedInQuiz?'is-saved':''}" data-action="bookmark" data-id="${e(q.id)}" aria-pressed="${savedInQuiz}" title="${e(bookmarkLabel)}" aria-label="${e(bookmarkLabel)}">${icon('bookmark')}</button>`);
   window.lucide?.createIcons();
@@ -309,7 +286,7 @@ function renderQuiz(){
   const aiPlacement=q.type==='MC'?'#quiz-feedback':'.quiz-question-footer';$(aiPlacement)?.insertAdjacentHTML(q.type==='MC'?'beforeend':'beforebegin',aiTutorMarkup(q));icons();
  }
  function showQuizFeedback(){
-  const q=quizQuestions()[quiz?.current];if(!q || !quizFeedbackVisible(q))return;
+  const q=effective(questionsById.get(quiz.ids[quiz.current]));if(!quizFeedbackVisible(q))return;
   const review=$('#quiz-feedback');if(!review)return;
   review.hidden=false;
   if(!review.dataset.rendered){review.dataset.rendered='true';renderQuestion($('#quiz-answer-render'),q,sourcesById.get(q.sourceId),true);}
@@ -412,8 +389,9 @@ document.addEventListener('click',async event=>{
  }
  else if(action==='resume-quiz'){$('#dialog').close();navigate('quiz');}
  else if(action==='replace-quiz' || action==='new-quiz')quizConfig();
- else if(action==='quiz-jump' || action==='quiz-prev' || action==='quiz-next'){if(action==='quiz-next' && quiz.current===quizQuestions().length-1)finishQuiz();else{quiz.current=action==='quiz-jump'?Number(button.dataset.index):quiz.current+(action==='quiz-next'?1:-1);saveQuiz();renderActiveQuiz();}}
+ else if(action==='quiz-jump' || action==='quiz-prev' || action==='quiz-next'){if(action==='quiz-next' && quiz.current===quiz.ids.length-1)finishQuiz();else{quiz.current=action==='quiz-jump'?Number(button.dataset.index):quiz.current+(action==='quiz-next'?1:-1);saveQuiz();renderActiveQuiz();}}
  else if(action==='finish-quiz')finishQuiz();
+  else if(action==='save-exit'){saveQuiz();navigate('home');if(quiz.deadline)toast('Timer keeps running');}
   else if(action==='leave-quiz')leaveQuiz();
   else if(action==='delete-history'){personal.history=personal.history.filter(h=>h.id!==id);save();renderQuiz();}
   else if(action==='clear-history')openModal(`${modalHeader('Delete quiz history')}<div class="dialog-body"><p>All saved quiz sessions will be removed from this device.</p><div class="form-actions"><button class="button secondary" data-action="close-dialog">Cancel</button><button class="button danger" data-action="confirm-clear-history">Delete all</button></div></div>`);
@@ -435,7 +413,7 @@ document.addEventListener('input',event=>{
  if(target.id==='search'){filters.search=target.value;if(location.hash.startsWith('#library?'))history.replaceState(null,'','#library');page=1;clearTimeout(searchTimer);searchTimer=setTimeout(renderResults,120);}
  else if(target.id==='source-search'){sourceFilters.search=target.value;renderSourceResults(target.value);}
  else if(target.id==='paper-title'){paperTitle=target.value;writeStored('biology-paper-title',target.value);}
-  else if(target.id==='written-answer' && quiz && !quiz.finished){quiz.responses[quizQuestions()[quiz.current].id]=target.value;saveQuiz();updateAnswered();if(quiz.mode==='exercise')showQuizFeedback();}
+  else if(target.id==='written-answer' && quiz && !quiz.finished){recordQuizAnswer(quiz,target,{saveQuiz,showQuizFeedback,refreshExercise});}
   else if(target.id==='written-mark' && quiz){const id=quizQuestions()[quiz.current]?.id;if(id){quiz.marks=quiz.marks||{};if(target.value==='')delete quiz.marks[id];else quiz.marks[id]=Number(target.value);saveQuiz();}}
 });
 document.addEventListener('change',async event=>{
@@ -443,16 +421,14 @@ document.addEventListener('change',async event=>{
  if(['language-select','settings-language'].includes(target.id)){setLanguage(target.value);shell();}
  else if(['theme-select','settings-theme'].includes(target.id)){applyTheme(target.value);document.querySelectorAll('#theme-select,#settings-theme').forEach(select=>select.value=theme);}
  else if(target.id==='document-page'){const value=Number(target.value);if(Number.isFinite(value)){documentState.page=Math.trunc(value);renderDocumentPage();}}
+ else if(target.id==='quiz-range'){quiz.current=Number(target.value);saveQuiz();renderActiveQuiz();}
  else if(['source-topic','source-publisher'].includes(target.id)){sourceFilters[target.id==='source-topic'?'topic':'publisher']=target.value;renderSourceResults(sourceFilters.search);}
  else if(target.id==='include-answers')paperAnswers=target.checked;
  else if(target.id==='ask-save-location'){askSaveLocation=target.checked;writeStored('biology-ask-save-location',String(askSaveLocation));}
  else if(['topic-filter','publisher-filter','sort'].includes(target.id)){filters[{'topic-filter':'topic','publisher-filter':'publisher',sort:'sort'}[target.id]]=target.value;page=1;renderResults();}
  else if(target.dataset.select){target.checked?selected.add(target.dataset.select):selected.delete(target.dataset.select);save();renderPaper();renderResults();}
  else if(target.id==='select-page'){getFiltered().slice((page-1)*12,page*12).forEach(q=>target.checked?selected.add(q.id):selected.delete(q.id));save();renderPaper();renderResults();}
- else if(target.closest('[data-form="quiz"]') && ['publisher','type','pool'].includes(target.name))updateQuizConfig();
- else if(target.id==='quiz-all-topics'){document.querySelectorAll('[name="topics"]:not(:disabled)').forEach(c=>c.checked=target.checked);updateQuizConfig();}
- else if(target.name==='topics'){$('#quiz-all-topics').checked=false;updateQuizConfig();}
-  else if(target.name==='quiz-answer' && quiz && !quiz.finished){quiz.responses[quizQuestions()[quiz.current].id]=target.value;saveQuiz();if(quiz.mode==='exercise')renderActiveQuiz();else{document.querySelectorAll('.answer-option').forEach(label=>label.classList.toggle('chosen',label.querySelector('input').checked));updateAnswered();}}
+  else if(target.name==='quiz-answer' && quiz && !quiz.finished){recordQuizAnswer(quiz,target,{saveQuiz,showQuizFeedback,refreshExercise});}
  else if(target.id==='import-backup'){
   try{const file=target.files[0];if(!file)return;if(file.size>5*1024*1024)throw new Error('Backup must be smaller than 5 MB.');const restored=validateBackup(JSON.parse(await file.text()),bank.questions.map(q=>q.id));personal={...restored,bookmarks:[...new Set([...personal.bookmarks,...restored.bookmarks])],collections:[...personal.collections.filter(c=>!restored.collections.some(r=>r.id===c.id)),...restored.collections],overrides:{...personal.overrides,...restored.overrides}};save();shell();toast('Backup imported.');}catch(error){toast(error.message);}target.value='';
  }
@@ -468,25 +444,18 @@ document.addEventListener('submit',event=>{
   c.ids=[...new Set([...c.ids,...selected])];save();$('#dialog').close();shell();toast('Questions added to collection.');
  } else if(form.dataset.form==='organize'){
   personal.overrides[activeQuestion]={topic:data.get('topic').trim(),type:data.get('type'),tags:data.get('tags').trim()};save();showQuestion(activeQuestion);if(['library','saved','collection'].includes(view))renderLibrary();icons();toast('Question category updated.');
- } else if(form.dataset.form==='quiz'){
-  const selectedTopics=data.getAll('topics');const count=Number(data.get('count'));const minutes=Number(data.get('minutes'));
-  if(!selectedTopics.length){$('#quiz-config-error').textContent='Choose at least one topic.';return;}
-  const candidates=quizPool(form).filter(q=>selectedTopics.includes(effective(q).topic));
-  if(!candidates.length){$('#quiz-config-error').textContent='No questions match this topic, type and question pool.';return;}
-  const items=sampleQuestions(candidates,count);
-  quiz={ids:items.map(q=>q.id),responses:{},marks:{},current:0,mode:data.get('mode')==='exercise'?'exercise':'exam',started:new Date().toISOString(),deadline:minutes?Date.now()+minutes*60000:null,finished:false};saveQuiz();$('#dialog').close();navigate('quiz');if(view==='quiz')renderActiveQuiz();if(items.length<count)toast(`Started with ${items.length} available questions.`);
+
  }
 });
 $('#dialog').addEventListener('click',event=>{if(event.target===$('#dialog')){const rect=$('#dialog').getBoundingClientRect();if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom)$('#dialog').close();}});
 window.addEventListener('hashchange',()=>{route();syncNavigation();$('#main')?.focus();});
 window.addEventListener('resize',syncNavigation);
 document.addEventListener('keydown',event=>{if(event.key==='Escape' && document.body.classList.contains('nav-open')){closeNavigation();$('[data-action="toggle-nav"]')?.focus();}});
-document.addEventListener('change',event=>{
- const target=event.target;
- if(target.name!=='quiz-answer'||!quiz||quiz.finished||quiz.mode!=='exercise')return;
- const question=quizQuestions()[quiz.current];
- if(question&&addIncorrectAnswersToNotebook([question],quiz.responses,personal).length){save();shell();}
-});
+function refreshExercise(){
+ const question=effective(questionsById.get(quiz.ids[quiz.current]));
+ if(addIncorrectAnswersToNotebook([question],quiz.responses,personal).length){save();shell();}
+ else renderActiveQuiz();
+}
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-action="add-wrong-answer-to-paper"]');
  if(!button||!quiz||!quiz.ids.includes(button.dataset.id))return;

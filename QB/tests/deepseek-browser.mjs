@@ -33,6 +33,8 @@ async function configureQuiz(subject,type,mode){
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('[data-action="quiz-config"]').first().click();
  const form=page.locator('[data-form="quiz"]');
+ await form.locator('#quiz-all-topics').check();
+ await form.locator('.quiz-advanced summary').click();
  await form.locator('[name="type"]').selectOption(type);
  await form.locator('[name="mode"]').selectOption(mode);
  await form.locator('[name="count"]').fill('1');
