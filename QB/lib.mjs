@@ -85,7 +85,7 @@ export function filterQuestions(questions, {search='',topic='',type='',publisher
  const collection=collectionIds ? new Set(collectionIds) : null;
  return questions.filter(q=> {
   const o=overrides[q.id] || {};
-  return (!topic || (o.topic || q.topic)===topic) && (!type || (o.type || q.type)===type) && (!publisher || q.publisher===publisher) && (!savedOnly || saved.has(q.id)) && (!collection || collection.has(q.id)) && terms.every(term=>`${q.text} ${q.id} ${o.topic || q.topic} ${q.publisher} ${o.tags || ''}`.toLocaleLowerCase().includes(term));
+  return (!topic || (o.topic || q.topic)===topic) && (!type || (o.type || q.type)===type) && (!publisher || q.publisher===publisher) && (!savedOnly || saved.has(q.id)) && (!collection || collection.has(q.id)) && terms.every(term=>`${q.text} ${q.id} ${q.code || ''} ${o.topic || q.topic} ${o.topic ? '' : q.topicZh || ''} ${q.publisher} ${o.tags || ''}`.toLocaleLowerCase().includes(term));
  });
 }
 export function sampleQuestions(questions, count, random=Math.random) {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Choose a DSE subject question library.">
+  <meta name="description" content="Search HKDSE Biology and Economics questions, practise quizzes and build revision papers.">
   <title>DSE Study Library</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -38,10 +38,20 @@
     </div>
   </header>
   <main class="subject-hub" aria-labelledby="hub-title">
-    <div class="hub-heading">
-      <p>HKDSE question banks</p>
-      <h1 id="hub-title">Choose your study subject</h1>
-    </div>
+    <header class="hub-heading">
+      <h1 id="hub-title">HKDSE question bank</h1>
+      <form class="bank-search" role="search">
+        <i data-lucide="search" aria-hidden="true"></i>
+        <input type="search" id="bank-query" aria-label="Search questions" placeholder="Keyword, topic or ID" maxlength="200" required>
+        <button type="submit" aria-label="Search"><span>Search</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+      </form>
+      <div class="suggestions">
+        <button type="button">Photosynthesis</button><button type="button">Genetics</button>
+        <button type="button">Elasticity</button><button type="button">Inflation</button>
+      </div>
+    </header>
+    <section id="search-results" aria-live="polite" hidden></section>
+    <section id="resume" aria-label="Continue quiz" hidden></section>
     <section class="subject-grid" aria-label="Subjects">
       <article class="subject biology">
         <a class="subject-card biology-card" href="biology-index.html" aria-labelledby="biology-title">
@@ -56,9 +66,9 @@
           </div>
         </a>
         <nav class="shortcuts" aria-labelledby="biology-title">
-          <a href="biology-index.html#library"><i data-lucide="library" aria-hidden="true"></i>Library</a>
+          <a href="biology-index.html#library"><i data-lucide="library" aria-hidden="true"></i>Questions</a>
           <a href="biology-index.html#quiz"><i data-lucide="notebook-pen" aria-hidden="true"></i>Quizzes</a>
-          <a href="biology-index.html#saved"><i data-lucide="bookmark" aria-hidden="true"></i>Saved</a>
+          <a href="biology-index.html#saved"><i data-lucide="bookmark" aria-hidden="true"></i>Saved<span class="saved-total"></span></a>
         </nav>
       </article>
       <article class="subject economics">
@@ -74,9 +84,9 @@
           </div>
         </a>
         <nav class="shortcuts" aria-labelledby="economics-title">
-          <a href="economics.html#library"><i data-lucide="library" aria-hidden="true"></i>Library</a>
+          <a href="economics.html#library"><i data-lucide="library" aria-hidden="true"></i>Questions</a>
           <a href="economics.html#quiz"><i data-lucide="notebook-pen" aria-hidden="true"></i>Quizzes</a>
-          <a href="economics.html#saved"><i data-lucide="bookmark" aria-hidden="true"></i>Saved</a>
+          <a href="economics.html#saved"><i data-lucide="bookmark" aria-hidden="true"></i>Saved<span class="saved-total"></span></a>
         </nav>
       </article>
     </section>

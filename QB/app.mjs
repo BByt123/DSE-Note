@@ -1,4 +1,5 @@
-import {renderWorkspace,studyTools,bookList,paperLink,updatePaperShortcut} from './workspace.mjs';
+import {loadBiology} from './questions.mjs';
+import {readRoute,emptyFilters,libraryScreen,questionResults,renderWorkspace,studyTools,bookList,paperLink,updatePaperShortcut} from './workspace.mjs';
 import {TYPES,escapeHtml as e,filterQuestions,sampleQuestions,scoreQuiz,addIncorrectAnswersToNotebook,findMistakeNotebook,isMistakeNotebook,MISTAKE_NOTEBOOK_NAME,validateBackup,restoreQuiz,readStored,writeStored,removeStored} from './lib.mjs';
 import {renderQuestion,sourcePage,sourcePageCount} from './rendering.mjs';
 import {exportPaper,exportSourcePdf,downloadBlob,chooseSaveLocation} from './exports.mjs';
@@ -15,7 +16,8 @@ const QUIZ_STORAGE='biology-quiz-v1';
 let bank,questionsById,sourcesById;
 let personal={version:1,bookmarks:[],collections:[],overrides:{},history:[]};
 let selected=new Set();
-let filters={search:'',topic:'',type:'',publisher:'',sort:'topic'};
+const filtersByView = new Map();
+let filters=emptyFilters();
 let page=1,view='home',collectionId='',activeQuestion=null,quiz=null,exporting=false,libraryMode='questions';
 let documentState=null,documentToken=0;
 const sourcePdfBusy=new Set();
@@ -83,24 +85,16 @@ function renderHome(){
 }
 function renderLibrary(){
  const collection=personal.collections.find(c=>c.id===collectionId);
- const title=view==='saved'?'Saved questions':view==='collection'?(collection?.name || 'Collection'):'Question library';
- $('#main').innerHTML=`<section class="page-heading"><div><h1>${e(title)}</h1></div><div class="heading-actions">${view==='collection'?iconButton('edit-collection','pencil','Rename collection',`data-id="${e(collectionId)}"`):''}<button class="button primary" data-action="quiz-config">${icon('shuffle')}<span>Create a quiz</span></button></div></section>
- <section class="metrics" aria-label="Library overview"><div><span class="metric-icon mint">${icon('layers')}</span><div><strong>${bank.questions.length.toLocaleString()}</strong><span>Quiz questions</span></div></div><div><span class="metric-icon lilac">${icon('network')}</span><div><strong>34</strong><span>Oxford chapters</span></div></div><div><span class="metric-icon blue">${icon('files')}</span><div><strong>${bank.sources.length}</strong><span>Full documents</span></div></div><div><span class="metric-icon rose">${icon('bookmark')}</span><div><strong id="saved-metric">${personal.bookmarks.length}</strong><span>Saved for later</span></div></div></section>
- <div class="library-layout"><section class="question-library" aria-label="Question library"><div class="library-section-heading sr-only"><h2>Explore questions</h2></div>
- <div class="filter-row"><label class="search-field">${icon('search')}<input id="search" type="search" value="${e(filters.search)}" placeholder="Search questions, keywords or IDs" aria-label="Search questions"></label><label class="topic-select"><span class="filter-label">Oxford chapters</span><select id="topic-filter" aria-label="Oxford chapters">${topicOptions(filters.topic)}</select></label><label><span class="filter-label">Publisher</span><select id="publisher-filter"><option value="">All publishers</option>${[...new Set(bank.sources.map(s=>s.publisher))].map(p=>`<option value="${e(p)}" ${filters.publisher===p?'selected':''}>${e(p)}</option>`).join('')}</select></label></div>
- ${view==='library'?`<div class="library-view-tabs" role="group" aria-label="Library view"><button data-action="library-mode" data-mode="questions" class="${libraryMode==='questions'?'active':''}" aria-pressed="${libraryMode==='questions'}">${icon('list')}Questions <span>${bank.questions.length.toLocaleString()}</span></button><button data-action="library-mode" data-mode="files" class="${libraryMode==='files'?'active':''}" aria-pressed="${libraryMode==='files'}">${icon('files')}Files <span>${bank.sources.length}</span></button></div>`:''}
- <div class="type-tabs" role="group" aria-label="Question type" ${view==='library' && libraryMode==='files'?'hidden':''}><button data-action="type-filter" data-type="" aria-pressed="${!filters.type}" class="${!filters.type?'active':''}">All questions</button>${Object.entries(TYPES).map(([key,name])=>`<button data-action="type-filter" data-type="${key}" aria-pressed="${filters.type===key}" class="${filters.type===key?'active':''}">${name}</button>`).join('')}</div>
- <div id="results"></div></section><aside class="paper-panel" aria-label="Your question paper"><div id="paper-content"></div></aside></div>`;
+ libraryScreen({view,collection,filters,libraryMode,topics:topicOptions(filters.topic),
+  publishers:[...new Set(bank.sources.map(s=>s.publisher))],
+  edit:view==='collection'?iconButton('edit-collection','pencil','Rename collection',`data-id="${e(collectionId)}"`):'',
+ });
  renderResults();renderPaper();
 }
 function renderResults(){
- if(!$('#results'))return;
+ if(!$('#results') || !['library','saved','collection'].includes(view))return;
  if(view==='library' && libraryMode==='files'){renderLibraryFiles();return;}
- const items=getFiltered();const size=12;const pages=Math.max(1,Math.ceil(items.length/size));page=Math.min(page,pages);
- $('#results').innerHTML=`<div class="results-toolbar"><div><strong>${items.length.toLocaleString()}</strong> questions ${filters.search || filters.topic || filters.type || filters.publisher?`<button class="text-button" data-action="clear-filters">Clear filters</button>`:''}</div><label class="sort-label">Sort by <select id="sort"><option value="topic" ${filters.sort==='topic'?'selected':''}>Topic</option><option value="type" ${filters.sort==='type'?'selected':''}>Question type</option><option value="source" ${filters.sort==='source'?'selected':''}>Publisher</option></select></label></div>
- ${items.length?`<div class="select-page"><label><input type="checkbox" id="select-page" ${items.slice((page-1)*size,page*size).every(q=>selected.has(q.id))?'checked':''}> Select this page</label><span>${(page-1)*size+1}-${Math.min(page*size,items.length)} of ${items.length.toLocaleString()}</span></div><div class="question-list">${items.slice((page-1)*size,page*size).map((q,i)=>questionCard(q,(page-1)*size+i+1)).join('')}</div><div class="pagination"><button class="button secondary" data-action="previous-page" ${page===1?'disabled':''}>${icon('chevron-left')} Previous</button><span>Page <strong>${page}</strong> of ${pages}</span><button class="button secondary" data-action="next-page" ${page===pages?'disabled':''}>Next ${icon('chevron-right')}</button></div>`:`<div class="empty-state">${icon('search-x')}<h3>${view==='saved'?'No saved questions yet':view==='collection'?'This collection is empty':'No matching questions'}</h3><p>${view==='saved'?'Your bookmarked questions will appear here.':view==='collection'?'Add selected questions from the library.':'Try another keyword, topic or question type.'}</p><button class="button secondary" data-action="${view==='library'?'clear-filters':'browse-library'}">${view==='library'?'Reset filters':'Browse question library'}</button></div>`}`;
- const fileCount=$('.library-view-tabs [data-mode="files"] span');
- if(fileCount)fileCount.textContent=matchingSources().length;
+ page=questionResults({items:getFiltered(),filters,page,selected,view,questionCard});
  icons();
 }
 function matchingSources(search=filters.search){
@@ -152,7 +146,7 @@ function renderPaper(){
  const priorTitle=$('#paper-title')?.value ?? paperTitle;
  updatePaperShortcut(items.length);
  const includeAnswers=$('#include-answers')?.checked ?? paperAnswers;
- target.innerHTML=`<div class="paper-heading"><span class="paper-icon">${icon('file-stack')}</span><span class="count-badge">${items.length}</span></div><h2>Your question paper</h2><p class="quiet">${items.length?'A focused set, ready for practice.':'A fresh page for your next session.'}</p>${items.length?`<div class="paper-summary"><span>${items.length} questions</span><span>${items.reduce((n,q)=>n+(q.marks || 0),0)} known marks</span></div><ol class="paper-list">${items.slice(0,8).map(q=>`<li><span><b>${e(q.type)}</b>${e(effective(q).topic.replace(/^Chapter \d+ · /,''))}</span>${iconButton('remove-paper','x',`Remove ${q.code}`,`data-id="${e(q.id)}"`)}</li>`).join('')}</ol>${items.length>8?`<p class="quiet">+ ${items.length-8} more questions</p>`:''}<div class="paper-commands"><button class="text-button" data-action="save-collection">${icon('folder-plus')}Add to collection</button><button class="text-button danger-text" data-action="clear-paper">Clear</button></div>`:`<div class="paper-empty-art"><img src="assets/paper-study.svg" alt="A question sheet with a botanical specimen" width="230" height="180"></div>`}<div class="paper-export"><label for="paper-title">Paper name</label><input id="paper-title" maxlength="100" value="${e(priorTitle)}"><label class="checkbox-label"><input id="include-answers" type="checkbox" ${includeAnswers?'checked':''}> Include answer key</label><button class="button primary full" data-action="export-pdf" ${!items.length || exporting?'disabled':''}>${icon('file-down')}Download PDF</button><button class="button secondary full" data-action="export-word" ${!items.length || exporting?'disabled':''}>${icon('file-text')}Download Word</button><div id="export-progress" class="export-progress" aria-live="polite"></div></div><div class="paper-footnote">${icon('lock-keyhole')}<span>Your selections stay on this device.</span></div>`;
+ target.innerHTML=`<div class="paper-heading"><span class="paper-icon">${icon('file-stack')}</span><span class="count-badge">${items.length}</span></div><h2>Your question paper</h2><p class="quiet">${items.length?'A focused set, ready for practice.':'Select questions from the library.'}</p>${items.length?`<div class="paper-summary"><span>${items.length} questions</span><span>${items.reduce((n,q)=>n+(q.marks || 0),0)} known marks</span></div><ol class="paper-list">${items.slice(0,8).map(q=>`<li><span><b>${e(q.type)}</b>${e(effective(q).topic.replace(/^Chapter \d+ · /,''))}</span>${iconButton('remove-paper','x',`Remove ${q.code}`,`data-id="${e(q.id)}"`)}</li>`).join('')}</ol>${items.length>8?`<p class="quiet">+ ${items.length-8} more questions</p>`:''}<div class="paper-commands"><button class="text-button" data-action="save-collection">${icon('folder-plus')}Add to collection</button><button class="text-button danger-text" data-action="clear-paper">Clear</button></div>`:`<div class="paper-empty-art"><img src="assets/paper-study.svg" alt="A question sheet with a botanical specimen" width="230" height="180"></div>`}<div class="paper-export"><label for="paper-title">Paper name</label><input id="paper-title" maxlength="100" value="${e(priorTitle)}"><label class="checkbox-label"><input id="include-answers" type="checkbox" ${includeAnswers?'checked':''}> Include answer key</label><button class="button primary full" data-action="export-pdf" ${!items.length || exporting?'disabled':''}>${icon('file-down')}Download PDF</button><button class="button secondary full" data-action="export-word" ${!items.length || exporting?'disabled':''}>${icon('file-text')}Download Word</button><div id="export-progress" class="export-progress" aria-live="polite"></div></div><div class="paper-footnote">${icon('lock-keyhole')}<span>Your selections stay on this device.</span></div>`;
  $('#include-answers').closest('label').insertAdjacentHTML('afterend',`<label class="checkbox-label location-checkbox"><input id="ask-save-location" type="checkbox" ${askSaveLocation?'checked':''} ${typeof window.showSaveFilePicker==='function'?'':'disabled'}> Choose save folder and file name</label>${typeof window.showSaveFilePicker==='function'?'':'<p class="location-hint">This browser uses its configured Downloads location.</p>'}`);
  icons();
 }
@@ -356,7 +350,16 @@ function navigate(target,id=''){
  else location.hash=target;
  if(view===target && collectionId===id)shell();
 }
-function route(){const [target,id]=location.hash.slice(1).split('/');view=['home','library','saved','quiz','sources','settings','collection'].includes(target)?target:'home';try{collectionId=id?decodeURIComponent(id):'';}catch{collectionId='';}if(view==='collection' && !personal.collections.some(c=>c.id===collectionId))view='library';page=1;closeNavigation();shell();window.scrollTo(0,0);}
+function route(){
+ clearTimeout(searchTimer);
+ const next=readRoute(personal);
+ filtersByView.set(view==='collection'?'collection/'+collectionId:view,filters);
+ view=next.view;collectionId=next.collectionId;
+ filters=filtersByView.get(view==='collection'?'collection/'+collectionId:view) || emptyFilters();
+ if(next.search!==null){filters=emptyFilters(next.search);libraryMode='questions';}
+ page=1;closeNavigation();shell();window.scrollTo(0,0);
+ if(next.open && questionsById.has(next.open))showQuestion(next.open);
+}
 async function handleExport(format){
  if(exporting)return;const items=[...selected].map(id=>questionsById.get(id)).filter(Boolean);
  const title=$('#paper-title')?.value.trim() || 'Biology practice paper',includeAnswers=$('#include-answers')?.checked;
@@ -371,8 +374,8 @@ document.addEventListener('click',async event=>{
  const {action,id}=button.dataset;
  if(action==='navigate')navigate(button.dataset.view);
  else if(action==='open-collection')navigate('collection',id);
- else if(action==='browse-library'){libraryMode='questions';if(filters.publisher==='Oxford')filters.publisher='';navigate('library');}
- else if(action==='browse-oxford'){libraryMode='files';filters={search:'',topic:'',type:'',publisher:'Oxford',sort:'topic'};navigate('library');}
+ else if(action==='browse-library'){libraryMode='questions';filtersByView.delete('library');navigate('library');}
+ else if(action==='browse-oxford'){libraryMode='files';filtersByView.set('library',{...emptyFilters(),publisher:'Oxford'});navigate('library');}
  else if(action==='library-mode'){libraryMode=button.dataset.mode;page=1;renderLibrary();icons();}
   else if(action==='view-source')showDocument(documentForSource(sourcesById.get(id))?.id || id,button.dataset.page,button.dataset.backQuestion);
  else if(action==='download-source-pdf')await downloadSourcePdf(id);
@@ -386,15 +389,14 @@ document.addEventListener('click',async event=>{
  else if(action==='view-question')showQuestion(id);
  else if(action==='question-tab')showQuestion(activeQuestion,button.dataset.tab);
  else if(action==='type-filter'){filters.type=button.dataset.type;page=1;document.querySelectorAll('.type-tabs button').forEach(b=>{b.classList.toggle('active',b.dataset.type===filters.type);b.setAttribute('aria-pressed',String(b.dataset.type===filters.type));});renderResults();}
- else if(action==='clear-filters'){filters={search:'',topic:'',type:'',publisher:'',sort:'topic'};page=1;renderLibrary();icons();}
- else if(action==='previous-page' || action==='next-page'){page+=action==='next-page'?1:-1;renderResults();$('.library-section-heading')?.scrollIntoView({block:'start'});}
+ else if(action==='clear-filters'){filters=emptyFilters();if(view==='library')history.replaceState(null,'','#library');page=1;renderLibrary();icons();}
+ else if(action==='previous-page' || action==='next-page'){page+=action==='next-page'?1:-1;renderResults();$('.question-library')?.scrollIntoView({block:'start'});}
  else if(action==='bookmark'){
   personal.bookmarks=personal.bookmarks.includes(id)?personal.bookmarks.filter(x=>x!==id):[...personal.bookmarks,id];save();
   const quizBookmark=$('.quiz-question-heading .quiz-bookmark');
   if(quizBookmark?.dataset.id===id){const saved=personal.bookmarks.includes(id),label=translate(saved?'Remove bookmark':'Save question');quizBookmark.classList.toggle('is-saved',saved);quizBookmark.setAttribute('aria-pressed',String(saved));quizBookmark.setAttribute('aria-label',label);quizBookmark.title=label;}
   if($('#dialog').open && activeQuestion===id)showQuestion(id);renderResults();
-  const metric=$('#saved-metric');if(metric)metric.textContent=personal.bookmarks.length;
-  const count=$('[data-view="saved"] .nav-count');if(count)count.textContent=personal.bookmarks.length;
+  $('#saved-metric').textContent=personal.bookmarks.length;
  }
  else if(action==='toggle-paper-question'){selected.has(id)?selected.delete(id):selected.add(id);save();renderPaper();renderResults();showQuestion(id);}
  else if(action==='remove-paper'){selected.delete(id);save();renderPaper();renderResults();}
@@ -430,7 +432,7 @@ document.addEventListener('click',async event=>{
 document.querySelector('.skip-link').addEventListener('click',event=>{event.preventDefault();$('#main')?.focus();$('#main')?.scrollIntoView({block:'start'});});
 document.addEventListener('input',event=>{
  const target=event.target;
- if(target.id==='search'){filters.search=target.value;page=1;clearTimeout(searchTimer);searchTimer=setTimeout(renderResults,120);}
+ if(target.id==='search'){filters.search=target.value;if(location.hash.startsWith('#library?'))history.replaceState(null,'','#library');page=1;clearTimeout(searchTimer);searchTimer=setTimeout(renderResults,120);}
  else if(target.id==='source-search'){sourceFilters.search=target.value;renderSourceResults(target.value);}
  else if(target.id==='paper-title'){paperTitle=target.value;writeStored('biology-paper-title',target.value);}
   else if(target.id==='written-answer' && quiz && !quiz.finished){quiz.responses[quizQuestions()[quiz.current].id]=target.value;saveQuiz();updateAnswered();if(quiz.mode==='exercise')showQuizFeedback();}
@@ -493,12 +495,7 @@ document.addEventListener('click',event=>{
 setInterval(updateTimer,1000);
 async function start(){
  try{
-  const response=await fetch(new URL('bank/index.json',document.baseURI));if(!response.ok)throw new Error('Question index is unavailable.');bank=await response.json();
-  const oxfordResponse=await fetch(new URL('bank/oxford/catalog.json',document.baseURI));if(!oxfordResponse.ok)throw new Error('Oxford catalog is unavailable.');
-  const oxford=await oxfordResponse.json();bank.sources=[...oxford.sources,...bank.sources.filter(s=>s.publisher!=='Oxford')];
-  const quizResponse=await fetch(new URL(oxford.quizPath,document.baseURI));if(!quizResponse.ok)throw new Error('Oxford question index is unavailable.');
-  const oxfordQuiz=await quizResponse.json();bank.questions=[...bank.questions.filter(q=>q.publisher!=='Oxford'),...oxfordQuiz.questions];
-  bank.questions.forEach(q=>{q.sourceTopic=q.topic;q.topic=canonicalTopic(q.topic);});bank.sources.forEach(s=>{if(s.publisher!=='Oxford')s.topic=canonicalTopic(s.topic);});
+  bank=await loadBiology();
   bank.topics=CHAPTERS.map(c=>c.topic);
   questionsById=new Map(bank.questions.map(q=>[q.id,q]));sourcesById=new Map(bank.sources.map(s=>[s.id,s]));
   try{const raw=JSON.parse(readStored(STORAGE));if(raw){personal=validateBackup(raw,questionsById.keys());selected=new Set((Array.isArray(raw.selected)?raw.selected:[]).filter(id=>questionsById.has(id)));}}catch(error){console.warn('Personal library could not be restored',error);}

@@ -1,10 +1,10 @@
 .hub-page { background: var(--bg) }
 .hub-header { background: var(--surface); border-bottom: 1px solid var(--line) }
-.hub-topbar, .brand, .hub-preferences, .hub-heading p, .subject-info, .subject-info span,
+.hub-topbar, .brand, .hub-preferences, .bank-search, .subject-info, .subject-info span,
 .shortcuts a, .hub-footer { display: flex; align-items: center }
 .hub-topbar {
-  width: min(1220px, 90%);
-  min-height: 78px;
+  width: min(1120px, 90%);
+  min-height: 72px;
   margin: auto;
   justify-content: space-between;
 }
@@ -17,28 +17,45 @@
   height: 20px;
   border-left: 1px solid var(--line);
 }
-.subject-hub { width: min(1040px, 90%); margin: auto; padding: 76px 0 42px }
-.hub-heading { text-align: center; margin-bottom: 42px }
-.hub-heading p {
-  justify-content: center;
-  gap: 14px;
-  text-transform: uppercase;
-  font-size: 13px;
-  font-weight: 730;
-  margin-bottom: 12px;
-  color: var(--green);
+.subject-hub { width: min(1040px, 90%); margin: auto; padding: 52px 0 38px }
+.hub-heading { text-align: center; margin: 0 auto 36px; max-width: 740px }
+.hub-heading h1 { font-size: 39px; font-weight: 720; line-height: 1.2; margin-bottom: 22px }
+.hub-page button { cursor: pointer; background: none; border: 0; padding: 0; font-weight: 580 }
+.bank-search {
+  padding: 6px 6px 6px 18px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--muted) 18%, var(--line));
+  border-radius: 8px;
+  gap: 12px;
+  box-shadow: 0 3px 9px #19362c0c;
 }
-.hub-heading p::before, .hub-heading p::after {
-  content: '';
-  width: 35px;
-  border-bottom: 1px solid currentColor;
-  opacity: .5;
-}
-.hub-heading h1 { font-size: 46px; font-weight: 710; line-height: 1.16; text-wrap: balance }
+.bank-search:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--mint) }
+.bank-search > svg { color: var(--muted); width: 22px; height: 22px }
+.bank-search input { flex: 1; min-width: 0; padding: 0; font-size: 16px; border: 0; background: transparent; height: 44px; outline: none }
+.bank-search input::placeholder { color: var(--muted) }
+.bank-search button { display: flex; align-items: center; gap: 9px; background: var(--green); color: var(--surface); padding: 0 21px; height: 44px; border-radius: 5px; font-size: 15px }
+.bank-search button:hover { background: var(--green-dark) }
+.suggestions { display: flex; justify-content: center; gap: 6px 22px; flex-wrap: wrap; margin-top: 8px }
+.suggestions button { color: var(--muted); font-size: 13px; min-height: 34px; font-weight: 500 }
+.suggestions button:hover, .all-matches:hover, .resume-link:hover b { color: var(--green); text-decoration: underline }
+#resume, #search-results { max-width: 820px; margin: 0 auto 32px }
+.resume-link, .resume-link b, .result-head, .result-head button, .all-matches { display: flex; align-items: center; gap: 10px }
+.resume-link { padding: 16px; border-radius: 7px; background: var(--subject-tint); color: var(--subject-color); margin-bottom: 10px }
+.resume-link b { margin-left: auto; font-weight: 650 }
+.resume-link span, .matches h2 span, .match small { color: var(--muted); font-size: 13px; font-weight: 480 }
+.result-head { justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 10px; font-size: 17px }
+.result-head button { font-size: 14px; color: var(--green); gap: 4px; min-height: 36px }
+#search-results p { padding: 18px 0; color: var(--muted) }
+.matches h2 { font-size: 19px; margin-top: 18px; color: var(--subject-color) }
+.matches h2 span { margin-left: 8px }
+.match { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 14px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 15px }
+.match:hover { color: var(--subject-color) }
+.match span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere }
+.match svg { grid-area: 1/2/3; align-self: center; color: var(--subject-color) }
+.all-matches { color: var(--subject-color); font-weight: 650; min-height: 44px; width: fit-content }
+.biology { --subject-color: var(--green); --subject-tint: var(--mint) }
 .subject-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px }
 .subject {
-  --subject-color: var(--green);
-  --subject-tint: var(--mint);
   background: var(--surface);
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -82,17 +99,21 @@
   position: relative;
   justify-content: center;
   gap: 9px;
-  min-height: 63px;
+  min-height: 56px;
   font-weight: 570;
 }
 .shortcuts a + a::before { position: absolute; left: 0; content: ''; height: 20px; border-left: 1px solid var(--line) }
 .shortcuts a:hover { background-color: var(--subject-tint) }
 .shortcuts svg { color: var(--subject-color) }
-.hub-footer { justify-content: center; gap: 7px; margin-top: 37px; color: var(--muted); font-size: 13px }
+.saved-total:empty { display: none }
+.saved-total { font-size: 12px; color: var(--subject-color); font-weight: 700 }
+.hub-footer { justify-content: center; gap: 7px; margin-top: 28px; color: var(--muted); font-size: 13px }
 
 @media (max-height: 800px) and (min-width: 761px) {
-  .subject-hub { padding: 44px 0 24px }
-  .hub-heading { margin-bottom: 32px }
+  .subject-hub { padding: 28px 0 20px }
+  .hub-heading { margin-bottom: 20px }
+  .hub-heading h1 { margin-bottom: 14px; font-size: 34px }
+  .subject-details { padding-block: 18px }
   .hub-footer { margin-top: 26px }
 }
 @media (max-width: 980px) {
@@ -100,15 +121,24 @@
   .subject-details { padding: 22px; row-gap: 6px }
   .subject-arrow { grid-area: 1/2; width: 40px }
   .subject-info { grid-column: span 2 }
-  .hub-heading h1 { font-size: 40px }
+  .shortcuts a { gap: 6px; font-size: 13px }
 }
 @media (max-width: 760px) {
-  .subject-hub { width: min(510px, 92%); padding: 38px 0 24px }
-  .subject-grid { grid-template-columns: 1fr; gap: 22px }
+  .subject-hub { width: min(510px, 92%); padding: 26px 0 24px }
+  .subject-grid { grid-template-columns: 1fr; gap: 18px }
   .hub-topbar { min-height: 64px; width: 92% }
-  .hub-heading { margin-bottom: 26px }
-  .hub-heading h1 { font-size: 33px }
-  .hub-heading p { font-size: 12px; margin-bottom: 8px }
+  .hub-heading { margin-bottom: 16px }
+  .hub-heading h1 { font-size: 26px; margin-bottom: 16px }
+  .bank-search { padding: 4px 4px 4px 12px; gap: 8px }
+  .bank-search > svg { width: 18px; height: 18px }
+  .bank-search button { width: 42px; height: 42px; justify-content: center; padding: 0 }
+  .bank-search button span { display: none }
+  .suggestions { gap: 12px; margin-top: 4px }
+  .suggestions button { font-size: 12px }
+  .resume-link { display: grid; grid-template-columns: 1fr auto; gap: 0; padding: 12px 14px }
+  .resume-link b { grid-area: 1/2/3; gap: 4px }
+  .resume-link > svg { display: none }
+  #resume { margin-bottom: 18px }
   .brand { font-size: 17px; gap: 8px }
   .brand img { width: 30px; height: 30px }
   .subject-details { padding: 15px 20px 19px; row-gap: 4px }
@@ -121,6 +151,9 @@
   .hub-footer { margin-top: 24px }
 }
 @media (max-width: 370px) {
+  .suggestions { gap: 8px }
+  .suggestions button { font-size: 11px }
+  .shortcuts a { font-size: 12px; gap: 4px }
   .hub-preferences { gap: 4px }
   .theme-control::before { left: -2px }
   .subject-info { gap: 10px; font-size: 12px }
