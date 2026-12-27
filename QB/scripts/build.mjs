@@ -1,4 +1,4 @@
-import {cp, lstat, mkdir, rm, writeFile} from 'node:fs/promises';
+import {cp, lstat, mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -13,17 +13,34 @@ if (previousBuild && !previousBuild.isDirectory()) {
 
 // Keep the published layout identical to the source so document-relative URLs work.
 const siteEntries = [
-  'index.html', 'hub.mjs', 'styles.css',
+  'index.html', 'hub.html', 'hub.mjs', 'styles.css', 'workspace.mjs',
   'biology-index.html', 'app.mjs', 'biology',
   'economics.html', 'economics-app.mjs', 'economics',
   'lib.mjs', 'rendering.mjs', 'word-preview.mjs', 'exports.mjs',
   'preferences.mjs', 'taxonomy.mjs', 'deepseek.mjs', 'assets', 'vendor', 'bank',
 ];
 
+// Some virtual filesystems do not implement the native copyfile operation.
+async function copyContents(source, target) {
+  const stat = await lstat(source);
+  if (stat.isFile()) return writeFile(target, await readFile(source));
+  if (!stat.isDirectory()) throw new Error(`Unsupported site entry: ${source}`);
+  await mkdir(target, {recursive: true});
+  for (const name of await readdir(source)) {
+    await copyContents(path.join(source, name), path.join(target, name));
+  }
+}
+
 await rm(destination, {recursive: true, force: true});
 await mkdir(destination);
 for (const entry of siteEntries) {
-  await cp(path.join(projectRoot, entry), path.join(destination, entry), {recursive: true});
+  const source = path.join(projectRoot, entry), target = path.join(destination, entry);
+  try {
+    await cp(source, target, {recursive: true});
+  } catch (error) {
+    if (error.code !== 'ENOSYS') throw error;
+    await copyContents(source, target);
+  }
 }
 await writeFile(path.join(destination, '.nojekyll'), '');
 console.log('Built DSE Study Library in QB/dist.');

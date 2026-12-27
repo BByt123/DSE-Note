@@ -61,13 +61,14 @@ try {
   const quizBookmark = action('bookmark');
   assert.equal(await page.locator('.quiz-question-heading .quiz-bookmark').count(), 1);
   assert.equal(await quizBookmark.evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(255, 255, 255)');
-  assert.notEqual(await quizBookmark.evaluate(button => getComputedStyle(button.querySelector('svg')).stroke), 'rgb(244, 197, 66)');
+  const inactiveStroke = await quizBookmark.evaluate(button => getComputedStyle(button.querySelector('svg')).stroke);
+  assert.notEqual(inactiveStroke, 'rgb(244, 197, 66)');
   await quizBookmark.click();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.quiz-bookmark svg')).stroke === 'rgb(244, 197, 66)');
   assert.equal(await action('bookmark').evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(255, 255, 255)');
   assert.equal(await action('bookmark').evaluate(button => getComputedStyle(button.querySelector('svg')).stroke), 'rgb(244, 197, 66)');
   await action('bookmark').click();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.quiz-bookmark svg')).stroke === 'rgb(98, 113, 107)');
+  await page.waitForFunction(color => getComputedStyle(document.querySelector('.quiz-bookmark svg')).stroke === color, inactiveStroke);
   assert.equal(await action('bookmark').evaluate(button => getComputedStyle(button).backgroundColor), 'rgb(255, 255, 255)');
   assert.notEqual(await action('bookmark').evaluate(button => getComputedStyle(button.querySelector('svg')).stroke), 'rgb(244, 197, 66)');
   await action('bookmark').click();

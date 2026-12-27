@@ -1,0 +1,130 @@
+.hub-page { background: var(--bg) }
+.hub-header { background: var(--surface); border-bottom: 1px solid var(--line) }
+.hub-topbar, .brand, .hub-preferences, .hub-heading p, .subject-info, .subject-info span,
+.shortcuts a, .hub-footer { display: flex; align-items: center }
+.hub-topbar {
+  width: min(1220px, 90%);
+  min-height: 78px;
+  margin: auto;
+  justify-content: space-between;
+}
+.brand { gap: 12px; font-weight: 740; font-size: 21px; line-height: 1.25 }
+.hub-preferences { gap: 16px }
+.theme-control::before {
+  position: absolute;
+  content: '';
+  left: -9px;
+  height: 20px;
+  border-left: 1px solid var(--line);
+}
+.subject-hub { width: min(1040px, 90%); margin: auto; padding: 76px 0 42px }
+.hub-heading { text-align: center; margin-bottom: 42px }
+.hub-heading p {
+  justify-content: center;
+  gap: 14px;
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 730;
+  margin-bottom: 12px;
+  color: var(--green);
+}
+.hub-heading p::before, .hub-heading p::after {
+  content: '';
+  width: 35px;
+  border-bottom: 1px solid currentColor;
+  opacity: .5;
+}
+.hub-heading h1 { font-size: 46px; font-weight: 710; line-height: 1.16; text-wrap: balance }
+.subject-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px }
+.subject {
+  --subject-color: var(--green);
+  --subject-tint: var(--mint);
+  background: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: 0 3px 8px #132f4210, 0 1px 2px #132f4206;
+  transition: box-shadow .18s, border-color .18s;
+}
+.economics { --subject-color: var(--econ); --subject-tint: var(--blue) }
+.subject-card, .subject-card img { display: block; width: 100%; height: auto }
+.subject:has(.subject-card:is(:hover,:focus-visible)) {
+  box-shadow: var(--shadow);
+  border-color: color-mix(in srgb,var(--subject-color) 60%,var(--line));
+}
+.subject a:focus-visible { outline-offset: -3px; outline-color: var(--subject-color) }
+.subject-details {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  row-gap: 10px;
+  padding: 26px 28px;
+}
+.subject-details h2 { font-size: 30px; line-height: 1.2; font-weight: 720 }
+.subject-arrow {
+  grid-area: 1/2/3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  aspect-ratio: 1;
+  color: var(--subject-color);
+  background-color: var(--subject-tint);
+  border-radius: 50%;
+  transition: color .18s, background-color .18s;
+}
+.subject-arrow svg { width: 24px; height: 24px; stroke-width: 2 }
+.subject-card:is(:hover,:focus-visible) .subject-arrow { color: var(--surface); background: var(--subject-color) }
+.subject-info { gap: 18px; color: var(--muted); font-size: 14px; font-weight: 480; flex-wrap: wrap }
+.subject-info span { gap: 7px }
+.subject-info svg, .hub-footer svg { width: 17px; height: 17px }
+.shortcuts { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid var(--line) }
+.shortcuts a {
+  position: relative;
+  justify-content: center;
+  gap: 9px;
+  min-height: 63px;
+  font-weight: 570;
+}
+.shortcuts a + a::before { position: absolute; left: 0; content: ''; height: 20px; border-left: 1px solid var(--line) }
+.shortcuts a:hover { background-color: var(--subject-tint) }
+.shortcuts svg { color: var(--subject-color) }
+.hub-footer { justify-content: center; gap: 7px; margin-top: 37px; color: var(--muted); font-size: 13px }
+
+@media (max-height: 800px) and (min-width: 761px) {
+  .subject-hub { padding: 44px 0 24px }
+  .hub-heading { margin-bottom: 32px }
+  .hub-footer { margin-top: 26px }
+}
+@media (max-width: 980px) {
+  .subject-grid { gap: 18px }
+  .subject-details { padding: 22px; row-gap: 6px }
+  .subject-arrow { grid-area: 1/2; width: 40px }
+  .subject-info { grid-column: span 2 }
+  .hub-heading h1 { font-size: 40px }
+}
+@media (max-width: 760px) {
+  .subject-hub { width: min(510px, 92%); padding: 38px 0 24px }
+  .subject-grid { grid-template-columns: 1fr; gap: 22px }
+  .hub-topbar { min-height: 64px; width: 92% }
+  .hub-heading { margin-bottom: 26px }
+  .hub-heading h1 { font-size: 33px }
+  .hub-heading p { font-size: 12px; margin-bottom: 8px }
+  .brand { font-size: 17px; gap: 8px }
+  .brand img { width: 30px; height: 30px }
+  .subject-details { padding: 15px 20px 19px; row-gap: 4px }
+  .subject-details h2 { font-size: 25px }
+  .subject-arrow { width: 37px }
+  .subject-arrow svg { width: 20px; height: 20px }
+  .subject-info, .shortcuts a { font-size: 13px }
+  .shortcuts a { min-height: 52px; gap: 6px }
+  .shortcuts svg { width: 17px; height: 17px }
+  .hub-footer { margin-top: 24px }
+}
+@media (max-width: 370px) {
+  .hub-preferences { gap: 4px }
+  .theme-control::before { left: -2px }
+  .subject-info { gap: 10px; font-size: 12px }
+  .subject-info span { gap: 5px }
+  .subject-details { padding-inline: 14px }
+  .brand { font-size: 15px }
+}

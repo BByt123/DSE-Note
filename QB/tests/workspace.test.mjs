@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {CHAPTERS,canonicalTopic,topicLabel,topicOrder} from '../taxonomy.mjs';
 import {parseOxfordQuestions} from '../scripts/oxford-questions.mjs';
+test('subject picker counts match the published question banks',()=>{
+ const load=path=>JSON.parse(fs.readFileSync(new URL(`../${path}`,import.meta.url),'utf8'));
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const biology=load('bank/index.json').questions.filter(q=>q.publisher!=='Oxford').length
+   +load(load('bank/oxford/catalog.json').quizPath).questions.length;
+ const economics=load('bank/economics/index.json').questions.length;
+ for(const [subject,total] of Object.entries({biology,economics})){
+  const card=html.split(`class="subject-card ${subject}-card"`)[1].split('</a>')[0];
+  assert.ok(card.includes(`${total.toLocaleString('en-US')} questions`),subject);
+ }
+});
 test('root-published subject paths have GitHub Pages fallback entrypoints',()=>{
  for(const [folder,target] of [['biology','biology-index.html'],['economics','economics.html']]){
   const entry=fs.readFileSync(new URL(`../${folder}/index.html`,import.meta.url),'utf8');

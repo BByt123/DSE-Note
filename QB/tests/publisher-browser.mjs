@@ -15,7 +15,7 @@ page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());})
 const action=name=>page.locator('[data-action="'+name+'"]');
 async function download(locator,file){
  const pending=page.waitForEvent('download',{timeout:90000});await locator.click();
- const item=await pending;assert.equal(await item.failure(),null);await item.saveAs('test-results/'+file);
+ const item=await pending;assert.equal(await item.failure(),null);await fs.writeFile('test-results/'+file,await fs.readFile(await item.path()));
  const bytes=await fs.readFile('test-results/'+file);
  if(file.endsWith('.pdf')){assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(await page.evaluate(async data=>(await window.PDFLib.PDFDocument.load(Uint8Array.from(data))).getPageCount()>0,[...bytes]));}
  return item;
@@ -77,8 +77,9 @@ try{
  assert.ok(quiz.ids.every(id=>questions.get(id).publisher==='Oxford' && questions.get(id).topic.startsWith('Ch1 ')));
  assert.ok((await page.locator('#quiz-render .answer-text').textContent()).length>35);
  assert.equal(await page.locator('.quiz-publisher').textContent(),'Oxford');
- await page.locator('[name="quiz-answer"][value="A"]').check();
- await page.reload();await page.locator('#quiz-render .answer-text').waitFor();assert.ok(await page.locator('[name="quiz-answer"][value="A"]').isChecked());
+ const answer=page.locator(`[name="quiz-answer"][value="${questions.get(quiz.ids[0]).answer}"]`);
+ await answer.check();
+ await page.reload();await page.locator('#quiz-render .answer-text').waitFor();assert.ok(await answer.isChecked());
  await action('finish-quiz').click();await page.locator('#quiz-answer-render .answer-text').waitFor();
  await action('new-quiz').click();await page.locator('#quiz-publisher').selectOption('Oxford');
  await form.locator('[name="pool"]').selectOption('saved');assert.equal(await form.locator('button[type="submit"]').isDisabled(),true);

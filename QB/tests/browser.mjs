@@ -5,7 +5,8 @@ import {canonicalTopic} from '../taxonomy.mjs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const configuredOrigin=process.env.TEST_URL || 'http://127.0.0.1:4174/';
-const origin=configuredOrigin.endsWith('/biology/')?configuredOrigin:new URL('biology/',configuredOrigin).href;
+const root=configuredOrigin.endsWith('/biology/')?new URL('../',configuredOrigin):configuredOrigin;
+const origin=new URL('biology-index.html',root).href;
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});
 await fs.mkdir('test-results',{recursive:true});
 const errors=[];
@@ -84,7 +85,7 @@ try {
   await action(name).click();
   const download=await downloadPromise;
   assert.equal(download.suggestedFilename(),'Biology revision.'+extension);
-  await download.saveAs('test-results/paper.'+extension);
+  await fs.writeFile('test-results/paper.'+extension,await fs.readFile(await download.path()));
   assert.ok((await fs.stat('test-results/paper.'+extension)).size>5000);
   await action(name).waitFor({state:'visible'});
  }
@@ -98,13 +99,17 @@ try {
  await page.locator('.quiz-numbers').waitFor();
  await waitImages('#quiz-render .question-image');
  assert.equal(await page.locator('.quiz-numbers button').count(),3);
- await page.locator('[name="quiz-answer"][value="A"]').check();
+ // Keep the backup fixture separate from the automatically saved mistake notebook.
+ const indexedBank=await (await fetch(new URL('bank/index.json',origin))).json();
+ const ids=await page.evaluate(()=>JSON.parse(localStorage.getItem('biology-quiz-v1')).ids);
+ const answers=ids.map(id=>indexedBank.questions.find(q=>q.id===id).answer);
+ await page.locator(`[name="quiz-answer"][value="${answers[0]}"]`).check();
  assert.equal(await page.locator('.quiz-navigation>p').textContent(),'1 of 3 answered');
  await action('quiz-next').click();
- await page.locator('[name="quiz-answer"][value="B"]').check();
+ await page.locator(`[name="quiz-answer"][value="${answers[1]}"]`).check();
  await page.reload();await page.locator('.quiz-numbers').waitFor();
  assert.equal(await page.locator('.quiz-navigation>p').textContent(),'2 of 3 answered');
- assert.ok(await page.locator('[name="quiz-answer"][value="B"]').isChecked());
+ assert.ok(await page.locator(`[name="quiz-answer"][value="${answers[1]}"]`).isChecked());
  const raw=await page.evaluate(()=>JSON.parse(localStorage.getItem('biology-quiz-v1')));
  assert.equal(new Set(raw.ids).size,3);
  await action('finish-quiz').click();
@@ -123,7 +128,6 @@ try {
  await page.locator('#written-answer').fill('A written practice response.');
  assert.equal(await page.locator('.quiz-navigation>p').textContent(),'1 of 2 answered');
  const writtenQuiz=await page.evaluate(()=>JSON.parse(localStorage.getItem('biology-quiz-v1')));
- const indexedBank=await (await fetch(origin+'bank/index.json')).json();
  assert.ok(writtenQuiz.ids.every(id=>{const q=indexedBank.questions.find(q=>q.id===id);return canonicalTopic(q.topic)===quizTopic && q.type==='SQ';}));
  await page.reload();await page.locator('#written-answer').waitFor();
  assert.equal(await page.locator('#written-answer').inputValue(),'A written practice response.');
@@ -133,7 +137,7 @@ try {
  assert.match(await page.locator('.quiz-review').innerText(),/self-assessed/);
  await navigate('settings');
  const backupDownload=page.waitForEvent('download');await action('backup').click();
- const backup=await backupDownload;await backup.saveAs('test-results/backup.json');
+ const backup=await backupDownload;await fs.writeFile('test-results/backup.json',await fs.readFile(await backup.path()));
  const saved=JSON.parse(await fs.readFile('test-results/backup.json','utf8'));
  assert.equal(saved.bookmarks.length,1);assert.equal(saved.history.length,2);
  await page.locator('.skip-link').focus();await page.keyboard.press('Enter');
