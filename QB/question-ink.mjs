@@ -1,10 +1,11 @@
 import {escapeHtml as e,QUIZ_INK_LIMITS} from './lib.mjs';
 import {translate} from './preferences.mjs';
+import {quizFocusButton} from './practice.mjs';
 
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
 let activeController=null;
 
-export function quizInkToolbarMarkup(questionId) {
+export function quizInkToolbarMarkup(questionId, quiz={focused:false}, aiOpen=false) {
  return `<div class="quiz-ink-toolbar" data-ink-toolbar="${e(questionId)}" role="toolbar" aria-label="${e(translate('Question handwriting tools'))}">
   <button class="icon-button" type="button" data-ink-mode="pen" aria-pressed="false" title="${e(translate('Pen'))}" aria-label="${e(translate('Pen'))}">${icon('pencil')}</button>
   <button class="icon-button" type="button" data-ink-mode="highlighter" aria-pressed="false" title="${e(translate('Highlighter'))}" aria-label="${e(translate('Highlighter'))}">${icon('highlighter')}</button>
@@ -13,6 +14,9 @@ export function quizInkToolbarMarkup(questionId) {
   <label class="ink-control ink-size-control"><span class="sr-only">${e(translate('Pen size'))}</span><input type="range" data-ink-size min="1" max="6" value="2" aria-label="${e(translate('Pen size'))}" title="${e(translate('Pen size'))}"></label>
   <button class="icon-button" type="button" data-ink-action="undo" disabled title="${e(translate('Undo last stroke'))}" aria-label="${e(translate('Undo last stroke'))}">${icon('undo-2')}</button>
   <button class="icon-button" type="button" data-ink-action="clear" disabled title="${e(translate('Clear ink'))}" aria-label="${e(translate('Clear ink'))}">${icon('trash-2')}</button>
+  <span class="ink-toolbar-divider" aria-hidden="true"></span>
+  ${quizFocusButton(quiz)}
+  <button class="icon-button quiz-ai-button" type="button" data-action="quiz-ai" aria-pressed="${aiOpen}" aria-controls="quiz-ai-panel" title="${e(translate('AI tutor'))}" aria-label="${e(translate('AI tutor'))}">${icon('sparkles')}</button>
  </div>`;
 }
 

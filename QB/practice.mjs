@@ -2,11 +2,12 @@ import {createQuizSessionId,escapeHtml as e, filterQuestions, sampleQuestions, T
 import {language, translate} from './preferences.mjs';
 import {topicLabel} from './taxonomy.mjs';
 
-export function quizProgress({answered, count}) {
+export function quizProgress({answered, count, timed=false}) {
   return `<section class="quiz-progress">
     <div class="quiz-progress-stats" role="status" aria-atomic="true">
       <strong>${translate(`${answered} of ${count} answered`)}</strong>
       <span class="quiz-progress-left">${translate(`${count-answered} left`)}</span>
+      ${timed?'<span class="timer"><i data-lucide="timer" aria-hidden="true"></i><span id="quiz-timer"></span></span>':''}
       <b>${progressPercent(answered, count)}</b>
     </div>
     <div class="quiz-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${count}" aria-valuenow="${answered}">
@@ -21,8 +22,27 @@ function progressPercent(answered, count) {
 }
 
 export function quizFocusButton(quiz) {
-  const focused=Boolean(quiz.focused),label=translate(focused?'Exit focused view':'Enter focused view');
+  const focused=Boolean(quiz.focused),label=translate(focused?'Exit full screen':'Enter full screen');
   return `<button class="icon-button quiz-focus-button" data-action="quiz-focus" aria-pressed="${focused}" title="${label}" aria-label="${label}"><i data-lucide="${focused?'minimize-2':'maximize-2'}" aria-hidden="true"></i></button>`;
+}
+
+export function quizAiPanelMarkup(quiz, question, tutorMarkup, open=false) {
+  if (tutorMarkup) return `<div id="quiz-ai-panel" class="quiz-ai-panel" ${open?'':'hidden'}>${tutorMarkup}</div>`;
+  const message=quiz.mode==='exam'&&!quiz.finished
+    ? 'Finish the exam to use the AI tutor.'
+    : question.type==='MC'&&!quiz.responses?.[question.id]
+      ? 'Choose an answer before asking the AI tutor.'
+      : 'The AI tutor is unavailable for this question.';
+  return `<div id="quiz-ai-panel" class="quiz-ai-panel" ${open?'':'hidden'}><section class="ai-tutor" aria-label="${translate('AI tutor')}"><p class="quiet">${translate(message)}</p></section></div>`;
+}
+
+export function toggleQuizAi(button) {
+  const panel=document.getElementById(button.getAttribute('aria-controls'));
+  if (!panel) return;
+  const open=panel.hidden;
+  panel.hidden=!open;
+  button.setAttribute('aria-pressed',String(open));
+  if (open) panel.scrollIntoView({block:'nearest'});
 }
 
 export function setQuizFocus(quiz, focused, saveQuiz) {
@@ -31,7 +51,7 @@ export function setQuizFocus(quiz, focused, saveQuiz) {
   document.body.classList.toggle('quiz-focus',focused);
   const button=document.querySelector('.quiz-focus-button');
   if(button) {
-    const label=translate(focused?'Exit focused view':'Enter focused view');
+    const label=translate(focused?'Exit full screen':'Enter full screen');
     button.setAttribute('aria-pressed',String(focused));
     button.setAttribute('aria-label',label);
     button.title=label;
