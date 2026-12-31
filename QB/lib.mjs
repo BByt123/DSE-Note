@@ -101,6 +101,8 @@ export function scoreQuiz(questions,responses) {
 }
 export const MISTAKE_NOTEBOOK_ID='mistake-notebook';
 export const MISTAKE_NOTEBOOK_NAME='Mistake notebook';
+export const QUIZ_INK_LIMITS=Object.freeze({maxStrokesPerQuestion:200,maxPointsPerStroke:1200,maxPointsPerSession:60000});
+export function createQuizSessionId(){return globalThis.crypto?.randomUUID?.() || `quiz-${Date.now()}-${Math.random().toString(36).slice(2)}`;}
 export const isMistakeNotebook=collection=>collection?.id===MISTAKE_NOTEBOOK_ID||collection?.name?.toLocaleLowerCase()===MISTAKE_NOTEBOOK_NAME.toLocaleLowerCase();
 export const findMistakeNotebook=personal=>personal.collections.find(isMistakeNotebook)||null;
 export function addIncorrectAnswersToNotebook(questions,responses,personal){
@@ -130,7 +132,31 @@ export function restoreQuiz(raw, validIds) {
   return valid.length?[[id,{messages:valid}]]:[];
  }));
  const notes=Object.fromEntries(ids.flatMap(id=>typeof raw.notes?.[id]==='string'&&raw.notes[id]?[[id,raw.notes[id].slice(0,2000)]]:[]));
- return {ids,responses:Object.fromEntries(ids.filter(id=>typeof raw.responses[id]==='string').map(id=>[id,raw.responses[id].slice(0,50000)])),marks,notes,current:Math.max(0,Math.min(Number.isInteger(raw.current)?raw.current:0,ids.length-1)),mode:raw.mode==='exercise'?'exercise':'exam',started:typeof raw.started==='string'?raw.started:new Date().toISOString(),deadline:Number.isFinite(raw.deadline)?raw.deadline:null,finished:raw.finished===true,finishedAt:typeof raw.finishedAt==='string'?raw.finishedAt:null,...(Object.keys(aiChats).length?{aiChats}:{})};
+ const ink=restoreQuizInk(raw.ink,ids);
+ return {sessionId:typeof raw.sessionId==='string'&&raw.sessionId.length<=120?raw.sessionId:createQuizSessionId(),ids,responses:Object.fromEntries(ids.filter(id=>typeof raw.responses[id]==='string').map(id=>[id,raw.responses[id].slice(0,50000)])),marks,notes,...(Object.keys(ink).length?{ink}:{}),current:Math.max(0,Math.min(Number.isInteger(raw.current)?raw.current:0,ids.length-1)),mode:raw.mode==='exercise'?'exercise':'exam',started:typeof raw.started==='string'?raw.started:new Date().toISOString(),deadline:Number.isFinite(raw.deadline)?raw.deadline:null,finished:raw.finished===true,finishedAt:typeof raw.finishedAt==='string'?raw.finishedAt:null,...(Object.keys(aiChats).length?{aiChats}:{})};
+}
+function restoreQuizInk(raw,ids) {
+ const candidates=[];
+ for(const questionId of ids) {
+  const strokes=Array.isArray(raw?.[questionId])?raw[questionId].slice(-QUIZ_INK_LIMITS.maxStrokesPerQuestion):[];
+  strokes.forEach((stroke,index)=>{
+   if(!stroke||!/^#[\da-f]{6}$/i.test(stroke.color)||!Array.isArray(stroke.points))return;
+   const points=stroke.points.slice(0,QUIZ_INK_LIMITS.maxPointsPerStroke).filter(point=>Array.isArray(point)&&point.length===2&&point.every(value=>Number.isInteger(value)&&value>=0&&value<=10000));
+   if(!points.length)return;
+   candidates.push({questionId,index,createdAt:Number.isFinite(stroke.createdAt)?stroke.createdAt:0,stroke:{color:stroke.color.toLowerCase(),width:Number.isFinite(stroke.width)?Math.max(1,Math.min(6,stroke.width)):2,createdAt:Number.isFinite(stroke.createdAt)?stroke.createdAt:0,points}});
+  });
+ }
+ candidates.sort((a,b)=>b.createdAt-a.createdAt || b.index-a.index);
+ const ink={},counts=new Map();
+ let total=0;
+ for(const candidate of candidates) {
+  const count=counts.get(candidate.questionId)||0,points=candidate.stroke.points.length;
+  if(count>=QUIZ_INK_LIMITS.maxStrokesPerQuestion || total+points>QUIZ_INK_LIMITS.maxPointsPerSession)continue;
+  (ink[candidate.questionId] ||= []).push(candidate);
+  counts.set(candidate.questionId,count+1);total+=points;
+ }
+ for(const questionId of Object.keys(ink))ink[questionId]=ink[questionId].sort((a,b)=>a.createdAt-b.createdAt || a.index-b.index).map(candidate=>candidate.stroke);
+ return ink;
 }
 export function validateBackup(data,validIds) {
  if(data?.version!==1 || !Array.isArray(data.bookmarks) || !Array.isArray(data.collections) || typeof data.overrides!=='object' || !data.overrides) throw new Error('This is not a valid Biology Bank backup.');

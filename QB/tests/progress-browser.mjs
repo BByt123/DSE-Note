@@ -43,8 +43,42 @@ try{
   assert.equal(await progress.getAttribute('aria-valuenow'),'1','Changing an answer does not double-count it');
   await page.locator('.quiz-note summary').click();
   await page.locator('[data-quiz-note]').fill('Review this idea later.');
+  const toolbar=page.locator('.quiz-ink-toolbar');
+  const questionId=await toolbar.getAttribute('data-ink-toolbar');
+  const storageKey=subject==='economics'?'economics-quiz-v1':'biology-quiz-v1';
+  const canvas=page.locator('.question-ink-canvas');
+  await toolbar.locator('[data-ink-mode="pen"]').click();
+  await canvas.scrollIntoViewIfNeeded();
+  const bounds=await canvas.boundingBox();
+  assert.ok(bounds && bounds.width>100 && bounds.height>100,'Question canvas has a drawable area');
+  await page.mouse.move(bounds.x+25,bounds.y+25);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x+65,bounds.y+48,{steps:6});
+  await page.mouse.up();
+  let ink=await page.evaluate(({storageKey,questionId})=>JSON.parse(localStorage.getItem(storageKey)).ink?.[questionId]||[],{storageKey,questionId});
+  assert.equal(ink.length,1,'Pointer input records a handwriting stroke');
+  assert.ok(ink[0].points.length>1);
+  await toolbar.locator('[data-ink-action="undo"]').click();
+  ink=await page.evaluate(({storageKey,questionId})=>JSON.parse(localStorage.getItem(storageKey)).ink?.[questionId]||[],{storageKey,questionId});
+  assert.equal(ink.length,0,'Undo removes the most recent stroke');
+  const refreshedBounds=await canvas.boundingBox();
+  await page.mouse.move(refreshedBounds.x+35,refreshedBounds.y+65);
+  await page.mouse.down();
+  await page.mouse.move(refreshedBounds.x+85,refreshedBounds.y+85,{steps:6});
+  await page.mouse.up();
+  await toolbar.locator('[data-ink-action="clear"]').click();
+  ink=await page.evaluate(({storageKey,questionId})=>JSON.parse(localStorage.getItem(storageKey)).ink?.[questionId]||[],{storageKey,questionId});
+  assert.equal(ink.length,0,'Clear removes every stroke for the question');
+  const finalBounds=await canvas.boundingBox();
+  await page.mouse.move(finalBounds.x+45,finalBounds.y+100);
+  await page.mouse.down();
+  await page.mouse.move(finalBounds.x+95,finalBounds.y+125,{steps:6});
+  await page.mouse.up();
   await page.reload();
   assert.equal(await page.locator('[data-quiz-note]').inputValue(),'Review this idea later.');
+  await page.locator('.question-ink-canvas').waitFor();
+  ink=await page.evaluate(({storageKey,questionId})=>JSON.parse(localStorage.getItem(storageKey)).ink?.[questionId]||[],{storageKey,questionId});
+  assert.equal(ink.length,1,'Handwriting is restored with its question after reload');
   await page.evaluate(()=>{
    const key=location.pathname.includes('economics')?'economics-quiz-v1':'biology-quiz-v1';
    const quiz=JSON.parse(localStorage.getItem(key));
@@ -71,5 +105,5 @@ try{
   await page.close();
  }
  assert.deepEqual(errors,[]);
- console.log('Quiz progress browser checks passed: unlimited quiz length, answer counts, animations, grouped navigation, resume, reduced motion, dark mode and Traditional Chinese.');
+ console.log('Quiz progress browser checks passed: unlimited quiz length, answer counts, handwriting, undo, note and ink persistence, animations, grouped navigation, resume, reduced motion, dark mode and Traditional Chinese.');
 }finally{await browser.close();}

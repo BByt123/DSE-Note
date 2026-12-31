@@ -5,7 +5,7 @@ const dictionary={
  'Exercise':'練習','Exam':'考試','Feedback after each answer':'每題作答後顯示答案','Feedback after submission':'交卷後顯示答案','Save & exit':'儲存並離開','End early':'提前結束','Timer keeps running':'計時繼續進行',
  'HKDSE question bank':'香港中學文憑試題庫','Keyword, topic or ID':'關鍵字、主題或編號','Search':'搜尋','Filters':'篩選','Search files':'搜尋文件','Search results':'搜尋結果','Searching questions…':'正在搜尋題目…',
  'Choose topics':'選擇主題','Advanced settings':'進階設定','Select results':'選取搜尋結果','No topics selected':'尚未選擇主題','Select all':'全選',
- 'Quiz mode':'測驗模式','Exercise · instant feedback':'練習 · 作答後顯示答案','Exam · feedback at end':'考試 · 交卷後顯示答案','Find a topic':'搜尋主題','No matching topics':'沒有符合的主題','Jot a note':'做筆記','Write a note about this question...':'記下這題的想法…',
+ 'Quiz mode':'測驗模式','Exercise · instant feedback':'練習 · 作答後顯示答案','Exam · feedback at end':'考試 · 交卷後顯示答案','Find a topic':'搜尋主題','No matching topics':'沒有符合的主題','Jot a note':'做筆記','Write a note about this question...':'記下這題的想法…','Question handwriting tools':'題目手寫工具','Pen':'筆','Ink color':'筆跡顏色','Pen size':'筆跡粗幼','Undo last stroke':'復原上一筆','Clear ink':'清除筆跡',
  'No recent sessions':'尚未有測驗紀錄','Progress':'進度','Delete session':'刪除紀錄','Delete all':'全部刪除','Left early':'中途離開','Leave & save':'儲存並離開','Submit quiz':'提交測驗','Close':'關閉',
  'Select questions from the library.':'從題目庫選取題目。','Remove saved question':'取消儲存','No matching files':'沒有符合的文件','Mistake notebook':'錯題簿',
  'HKDSE question banks':'香港中學文憑試題庫','Choose your study subject':'選擇學習科目','Subjects':'科目','Biology':'生物','Economics':'經濟','Oxford & Aristo':'牛津及雅集','Pearson':'培生','Library':'題目庫','Quizzes':'測驗','Progress saved in this browser':'學習進度儲存於此瀏覽器',

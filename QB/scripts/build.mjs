@@ -16,7 +16,7 @@ const siteEntries = [
   'index.html', 'hub.html', 'hub.mjs', 'styles.css', 'workspace.mjs',
   'biology-index.html', 'app.mjs', 'biology',
   'economics.html', 'economics-app.mjs', 'economics',
-  'lib.mjs', 'questions.mjs', 'practice.mjs', 'rendering.mjs', 'word-preview.mjs', 'exports.mjs',
+  'lib.mjs', 'questions.mjs', 'practice.mjs', 'question-ink.mjs', 'rendering.mjs', 'word-preview.mjs', 'exports.mjs',
   'preferences.mjs', 'taxonomy.mjs', 'deepseek.mjs', 'assets', 'vendor', 'bank',
 ];
 

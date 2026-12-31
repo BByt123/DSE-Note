@@ -5,6 +5,7 @@ import {TYPES,escapeHtml as e,filterQuestions,scoreQuiz,addIncorrectAnswersToNot
 import {language,theme,setLanguage,applyTheme,translate} from './preferences.mjs';
 import {exportPaper} from './exports.mjs';
 import {renderQuestion,sourcePage,sourcePageCount} from './rendering.mjs';
+import {disposeQuestionInk,mountQuestionInk,quizInkToolbarMarkup} from './question-ink.mjs';
 import {renderWordTextPreview} from './word-preview.mjs';
 import {bindDeepSeekControls,createDeepSeekTutor,deepSeekSettingsMarkup,readDeepSeekApiKey} from './deepseek.mjs';
 
@@ -226,6 +227,7 @@ function navigate(target,id=''){
 function route(){
  clearTimeout(searchTimer);
  const next=readRoute(personal);
+ if(next.view!=='quiz')disposeQuestionInk();
  filtersByView.set(view==='collection'?'collection/'+collectionId:view,filters);
  view=next.view;collectionId=next.collectionId;
  filters=filtersByView.get(view==='collection'?'collection/'+collectionId:view) || emptyFilters();
@@ -289,7 +291,7 @@ start();
 function renderQuizLayout(){
  const items=quizQuestions();if(!items.length)return;quiz.current=Math.max(0,Math.min(quiz.current||0,items.length-1));const q=items[quiz.current],score=scoreQuiz(items,quiz.responses),reveal=quizFeedbackVisible(q),atEnd=quiz.current===items.length-1;
  $('#main').innerHTML=`<section class="page-heading"><div><div class="eyebrow">${quiz.finished?'SESSION COMPLETE':'IN PRACTICE'}</div><h1>${quiz.finished?'Your quiz results':'Economics practice'}</h1><p>${items.length} questions · ${[...new Set(items.map(item=>item.topic))].length} topics · ${quiz.mode==='exercise'?'Exercise':'Exam'} mode</p></div><button class="button ${quiz.finished?'secondary':'primary'}" data-action="${quiz.finished?'new-quiz':'finish-quiz'}">${icon(quiz.finished?'plus':'flag')}${quiz.finished?'New quiz':'Finish quiz'}</button></section>${quiz.finished?`<section class="quiz-score"><div><strong>${score.percent===null?'Complete':score.percent+'%'}</strong><span>Multiple-choice score</span></div><div><strong>${score.answered} / ${score.count}</strong><span>Answered</span></div></section>`:''}${quiz.finished?'':quizProgress(score)}
-    <div class="quiz-workspace">${quizNavigation(quiz,items)}<section class="quiz-question"><div class="quiz-question-heading"><span class="type-badge ${q.type.toLowerCase()}">${e(TYPES[q.type]||q.type)}</span><span>Question ${quiz.current+1} of ${items.length}</span><span class="quiet">${e(q.code)}</span></div><div id="economics-quiz-render" class="question-render"></div>${q.type==='MC'?`<fieldset class="answer-options"><legend>Your answer</legend>${['A','B','C','D'].map(letter=>{const state=reveal&&q.answer?(q.answer===letter?'correct-option':quiz.responses[q.id]===letter?'incorrect-option':''):'';return `<label class="answer-option ${quiz.responses[q.id]===letter?'chosen':''} ${state}"><input type="radio" name="quiz-answer" value="${letter}" ${quiz.responses[q.id]===letter?'checked':''} ${quiz.finished?'disabled':''}><span>${letter}</span>${reveal&&q.answer===letter?icon('check'):''}</label>`;}).join('')}</fieldset>`:`<label class="written-answer">Your answer<textarea id="written-answer" rows="6" ${quiz.finished?'readonly':''}>${e(quiz.responses[q.id]||'')}</textarea></label>`}${quizReviewMarkup(q,reveal)}<div class="quiz-question-footer"><button class="button secondary" data-action="quiz-prev" ${quiz.current===0?'disabled':''}>${icon('chevron-left')}Previous</button><button class="button secondary" data-action="quiz-next">${atEnd?icon('check')+'Submit quiz':'Next'+icon('chevron-right')}</button></div></section></div>`;icons();const savedInQuiz=personal.bookmarks.includes(q.id),bookmarkLabel=savedInQuiz?'Remove saved question':'Save question';$('.quiz-question-heading').insertAdjacentHTML('beforeend',`<button class="icon-button bookmark quiz-bookmark ${savedInQuiz?'is-saved':''}" data-action="bookmark" data-id="${e(q.id)}" aria-pressed="${savedInQuiz}" title="${e(bookmarkLabel)}" aria-label="${e(bookmarkLabel)}">${icon('bookmark')}</button>`);icons();
+    <div class="quiz-workspace">${quizNavigation(quiz,items)}<section class="quiz-question"><div class="quiz-question-heading"><span class="type-badge ${q.type.toLowerCase()}">${e(TYPES[q.type]||q.type)}</span><span>Question ${quiz.current+1} of ${items.length}</span><span class="quiet">${e(q.code)}</span></div>${sourcesById.get(q.sourceId)?.pdfPath&&q.segments.length?'':quizInkToolbarMarkup(q.id)}<div id="economics-quiz-render" class="question-render"></div>${q.type==='MC'?`<fieldset class="answer-options"><legend>Your answer</legend>${['A','B','C','D'].map(letter=>{const state=reveal&&q.answer?(q.answer===letter?'correct-option':quiz.responses[q.id]===letter?'incorrect-option':''):'';return `<label class="answer-option ${quiz.responses[q.id]===letter?'chosen':''} ${state}"><input type="radio" name="quiz-answer" value="${letter}" ${quiz.responses[q.id]===letter?'checked':''} ${quiz.finished?'disabled':''}><span>${letter}</span>${reveal&&q.answer===letter?icon('check'):''}</label>`;}).join('')}</fieldset>`:`<label class="written-answer">Your answer<textarea id="written-answer" rows="6" ${quiz.finished?'readonly':''}>${e(quiz.responses[q.id]||'')}</textarea></label>`}${quizReviewMarkup(q,reveal)}<div class="quiz-question-footer"><button class="button secondary" data-action="quiz-prev" ${quiz.current===0?'disabled':''}>${icon('chevron-left')}Previous</button><button class="button secondary" data-action="quiz-next">${atEnd?icon('check')+'Submit quiz':'Next'+icon('chevron-right')}</button></div></section></div>`;icons();const savedInQuiz=personal.bookmarks.includes(q.id),bookmarkLabel=savedInQuiz?'Remove saved question':'Save question';$('.quiz-question-heading').insertAdjacentHTML('beforeend',`<button class="icon-button bookmark quiz-bookmark ${savedInQuiz?'is-saved':''}" data-action="bookmark" data-id="${e(q.id)}" aria-pressed="${savedInQuiz}" title="${e(bookmarkLabel)}" aria-label="${e(bookmarkLabel)}">${icon('bookmark')}</button>`);icons();
 }
 function addMistakeNotebookShortcut(){
  const notebook=findMistakeNotebook(personal);
@@ -299,12 +301,12 @@ function addMistakeNotebookShortcut(){
 function showQuizQuestion(question,previousPaper){
  const target=$('#economics-quiz-render'),source=sourcesById.get(question.sourceId);
  if(!source?.pdfPath||!question.segments.length){
-  void renderQuestion(target,question,source);
+  void renderQuestion(target,question,source).then(()=>mountQuestionInk(target,quiz,question.id,saveQuiz));
   return;
  }
  // Keep the paper and its zoom when Exercise mode rerenders after an answer.
- if(previousPaper?.dataset.question===question.id){target.replaceWith(previousPaper);return;}
- target.outerHTML=`<section class="quiz-pdf-paper" data-question="${e(question.id)}"><div class="quiz-pdf-toolbar"><span>${e(source.pdfName)}</span><button type="button" class="icon-button" aria-pressed="false" aria-label="Enlarge PDF question" title="Enlarge PDF question" aria-controls="economics-quiz-render">${icon('zoom-in')}</button></div><div id="economics-quiz-render" class="question-render quiz-pdf-scroll" role="region" aria-label="Question from the original PDF"></div></section>`;
+ if(previousPaper?.dataset.question===question.id&&previousPaper.dataset.sessionId===quiz.sessionId){target.replaceWith(previousPaper);return;}
+ target.outerHTML=`<section class="quiz-pdf-paper" data-question="${e(question.id)}" data-session-id="${e(quiz.sessionId)}"><div class="quiz-pdf-toolbar"><span>${e(source.pdfName)}</span><button type="button" class="icon-button" aria-pressed="false" aria-label="Enlarge PDF question" title="Enlarge PDF question" aria-controls="economics-quiz-render">${icon('zoom-in')}</button></div>${quizInkToolbarMarkup(question.id)}<div id="economics-quiz-render" class="question-render quiz-pdf-scroll" role="region" aria-label="Question from the original PDF"></div></section>`;
  const paper=$('.quiz-pdf-paper'),viewer=$('#economics-quiz-render'),zoom=paper.querySelector('button');
  zoom.addEventListener('click',()=>{
   const enlarged=paper.classList.toggle('is-enlarged');
@@ -315,7 +317,7 @@ function showQuizQuestion(question,previousPaper){
   else{viewer.removeAttribute('tabindex');viewer.scrollLeft=0;}
   icons();
  });
- void renderQuestion(viewer,question,source,false,{scale:2.6});
+ void renderQuestion(viewer,question,source,false,{scale:2.6}).then(()=>mountQuestionInk(viewer,quiz,question.id,saveQuiz));
 }
 function renderActiveQuiz(){
  const previousPaper=$('.quiz-pdf-paper');

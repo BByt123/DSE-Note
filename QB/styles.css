@@ -472,6 +472,17 @@ html:has(.quiz-progress){scroll-padding-top:68px}
 .quiz-question{border:1px solid var(--line);border-radius:7px;background:var(--surface);padding:24px;min-width:0}
 .quiz-question-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:15px;font-size:12px}
 .quiz-question-heading>.quiet{margin-left:auto;font-size:10px}
+.quiz-ink-toolbar{display:flex;align-items:center;gap:6px;min-height:48px;margin:0 0 10px;padding:3px 0}
+.quiz-ink-toolbar .icon-button{width:40px;height:40px;flex:0 0 40px}
+.quiz-ink-toolbar [data-ink-mode][aria-pressed=true]{color:var(--green);background:var(--mint);border-color:var(--green)}
+.quiz-ink-toolbar .icon-button:disabled{opacity:.42;cursor:not-allowed}
+.ink-control{display:flex;align-items:center;justify-content:center;height:40px}
+.ink-control input[type=color]{width:34px;height:34px;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--surface);cursor:pointer}
+.ink-size-control{width:100px;padding:0 7px}
+.ink-size-control input{width:100%;accent-color:var(--green)}
+.question-ink-surface{position:relative;width:100%;min-width:0}
+.question-ink-canvas{position:absolute;z-index:2;top:0;left:0;display:block;pointer-events:none}
+.question-ink-surface.is-drawing .question-ink-canvas{pointer-events:auto;touch-action:none;cursor:crosshair}
 .answer-options{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 .answer-option{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-width:65px;height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
 .answer-option input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}

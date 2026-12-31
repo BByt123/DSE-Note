@@ -51,6 +51,15 @@ test('restored quiz keeps bounded notes for its own questions',()=>{
  assert.deepEqual(Object.keys(result.notes),['a']);
  assert.deepEqual(restoreQuiz({ids:['a'],responses:{}},['a']).notes,{});
 });
+test('restored quiz keeps validated handwriting strokes for its own questions',()=>{
+ const ink={
+  a:[{color:'#2459a6',width:3,createdAt:100,points:[[12,34],[5000,9999]]},{color:'blue',width:2,points:[[1,2]]}],
+  b:[{color:'#111111',width:2,points:[[1,2]]}],
+ };
+ const result=restoreQuiz({ids:['a'],responses:{},ink},['a','b']);
+ assert.deepEqual(result.ink.a,[{color:'#2459a6',width:3,createdAt:100,points:[[12,34],[5000,9999]]}]);
+ assert.deepEqual(restoreQuiz({ids:['a'],responses:{}},['a']).ink,undefined);
+});
 test('a full bank can be sampled and resumed past question 50',()=>{
  const bank=Array.from({length:4371},(_,i)=>({id:`q${i}`,type:'MC',answer:'A'}));
  const items=sampleQuestions(bank,bank.length);

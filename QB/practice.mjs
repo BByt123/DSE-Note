@@ -1,4 +1,4 @@
-import {escapeHtml as e, filterQuestions, sampleQuestions, TYPES} from './lib.mjs';
+import {createQuizSessionId,escapeHtml as e, filterQuestions, sampleQuestions, TYPES} from './lib.mjs';
 import {language, translate} from './preferences.mjs';
 import {topicLabel} from './taxonomy.mjs';
 
@@ -104,7 +104,7 @@ export function saveQuizNote(quiz, questionId, value, saveQuiz) {
 
 function session(questions, count, mode='exercise', minutes=0) {
   return {
-    ids:sampleQuestions(questions, count).map(q=>q.id), responses:{}, marks:{}, notes:{}, current:0,
+    sessionId:createQuizSessionId(), ids:sampleQuestions(questions, count).map(q=>q.id), responses:{}, marks:{}, notes:{}, ink:{}, current:0,
     mode, started:new Date().toISOString(), deadline:minutes ? Date.now()+minutes*60000 : null, finished:false,
   };
 }
