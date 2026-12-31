@@ -84,9 +84,27 @@ export function quizNavigation(quiz, items) {
   </aside>`;
 }
 
+export function quizNoteMarkup(quiz, questionId, questionNumber) {
+  const note = quiz.notes?.[questionId] || '';
+  return `<details class="quiz-note" ${note ? 'open' : ''}>
+    <summary><i data-lucide="notebook-pen" aria-hidden="true"></i>Jot a note</summary>
+    <label class="sr-only" for="quiz-note-${e(questionId)}">Note for question ${questionNumber}</label>
+    <textarea id="quiz-note-${e(questionId)}" data-quiz-note="${e(questionId)}" rows="3" maxlength="2000" placeholder="Write a note about this question...">${e(note)}</textarea>
+  </details>`;
+}
+
+export function saveQuizNote(quiz, questionId, value, saveQuiz) {
+  if (!quiz?.ids.includes(questionId)) return;
+  quiz.notes ||= {};
+  const note = String(value ?? '').slice(0, 2000);
+  if (note) quiz.notes[questionId] = note;
+  else delete quiz.notes[questionId];
+  saveQuiz();
+}
+
 function session(questions, count, mode='exercise', minutes=0) {
   return {
-    ids:sampleQuestions(questions, count).map(q=>q.id), responses:{}, marks:{}, current:0,
+    ids:sampleQuestions(questions, count).map(q=>q.id), responses:{}, marks:{}, notes:{}, current:0,
     mode, started:new Date().toISOString(), deadline:minutes ? Date.now()+minutes*60000 : null, finished:false,
   };
 }

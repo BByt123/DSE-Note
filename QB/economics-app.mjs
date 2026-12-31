@@ -1,5 +1,5 @@
 import {loadEconomics} from './questions.mjs';
-import {configureQuiz, quizNavigation, quizProgress, recordQuizAnswer, revealQuizNumber} from './practice.mjs';
+import {configureQuiz, quizNavigation, quizNoteMarkup, quizProgress, recordQuizAnswer, revealQuizNumber, saveQuizNote} from './practice.mjs';
 import {quizIntro,readRoute,emptyFilters,libraryScreen,questionResults,renderWorkspace,studyTools,bookList,paperLink,updatePaperShortcut} from './workspace.mjs';
 import {TYPES,escapeHtml as e,filterQuestions,scoreQuiz,addIncorrectAnswersToNotebook,findMistakeNotebook,MISTAKE_NOTEBOOK_NAME,restoreQuiz,validateBackup,readStored,writeStored,removeStored} from './lib.mjs';
 import {language,theme,setLanguage,applyTheme,translate} from './preferences.mjs';
@@ -260,7 +260,22 @@ document.addEventListener('click',event=>{
  else if(action==='clear-history')openModal(`${modalHeader('Delete quiz history')}<div class="dialog-body"><p>All saved quiz sessions will be removed from this device.</p><div class="form-actions"><button class="button secondary" data-action="close-dialog">Cancel</button><button class="button danger" data-action="confirm-clear-history">Delete all</button></div></div>`);
  else if(action==='confirm-clear-history'){personal.history=[];save();$('#dialog').close();renderQuiz();toast('Quiz history deleted.');}
 });
-document.addEventListener('input',event=>{const target=event.target;if(target.id==='search'){filters.search=target.value;if(location.hash.startsWith('#library?'))history.replaceState(null,'','#library');page=1;clearTimeout(searchTimer);searchTimer=setTimeout(renderResults,120);}else if(target.id==='source-search'){fileSearch=target.value;renderFiles();}else if(target.id==='written-answer'&&quiz&&!quiz.finished){recordQuizAnswer(quiz,target,{saveQuiz,showQuizFeedback,refreshExercise});}else if(target.id==='written-mark'&&quiz){const id=quizQuestions()[quiz.current]?.id;if(id){quiz.marks=quiz.marks||{};if(target.value==='')delete quiz.marks[id];else quiz.marks[id]=Number(target.value);saveQuiz();}}}
+document.addEventListener('input',event=>{
+ const target=event.target;
+ if(target.matches('[data-quiz-note]')&&quiz)saveQuizNote(quiz,target.dataset.quizNote,target.value,saveQuiz);
+ else if(target.id==='search'){
+  filters.search=target.value;
+  if(location.hash.startsWith('#library?'))history.replaceState(null,'','#library');
+  page=1;clearTimeout(searchTimer);searchTimer=setTimeout(renderResults,120);
+ }else if(target.id==='source-search'){
+  fileSearch=target.value;renderFiles();
+ }else if(target.id==='written-answer'&&quiz&&!quiz.finished){
+  recordQuizAnswer(quiz,target,{saveQuiz,showQuizFeedback,refreshExercise});
+ }else if(target.id==='written-mark'&&quiz){
+  const id=quizQuestions()[quiz.current]?.id;
+  if(id){quiz.marks=quiz.marks||{};if(target.value==='')delete quiz.marks[id];else quiz.marks[id]=Number(target.value);saveQuiz();}
+ }
+}
 );
 document.addEventListener('change',async event=>{const target=event.target;if(target.id==='language-select'||target.id==='settings-language'){setLanguage(target.value);shell();}else if(target.id==='theme-select'||target.id==='settings-theme'){applyTheme(target.value);shell();}else if(target.id==='topic-filter'){filters.topic=target.value;page=1;renderResults();}else if(target.id==='source-topic'){filters.topic=target.value;renderFiles();}else if(target.id==='publisher-filter'){filters.publisher=target.value;page=1;renderResults();}else if(target.id==='sort'){filters.sort=target.value;page=1;renderResults();}else if(target.dataset.select){target.checked?selected.add(target.dataset.select):selected.delete(target.dataset.select);save();renderPaper();renderResults();}
 else if(target.id==='select-page'){matchingQuestions().slice((page-1)*12,page*12).forEach(q=>target.checked?selected.add(q.id):selected.delete(q.id));save();renderPaper();renderResults();}
@@ -316,6 +331,7 @@ function renderActiveQuiz(){
     const source=sourcesById.get(question.sourceId);
     $('#quiz-feedback')?.insertAdjacentHTML('beforeend',sourcePdfLink(source));
    }
+   $('#quiz-feedback')?.insertAdjacentHTML('beforebegin',quizNoteMarkup(quiz,question.id,quiz.current+1));
   }
   const selector=question?.type==='MC'?'#quiz-feedback':'.quiz-question-footer';
   document.querySelector(selector)?.insertAdjacentHTML(question?.type==='MC'?'beforeend':'beforebegin',aiTutor.markup(question));

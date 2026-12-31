@@ -1,5 +1,5 @@
 import {loadBiology} from './questions.mjs';
-import {configureQuiz, quizNavigation, quizProgress, recordQuizAnswer, revealQuizNumber} from './practice.mjs';
+import {configureQuiz, quizNavigation, quizNoteMarkup, quizProgress, recordQuizAnswer, revealQuizNumber, saveQuizNote} from './practice.mjs';
 import {quizIntro,readRoute,emptyFilters,libraryScreen,questionResults,renderWorkspace,studyTools,bookList,paperLink,updatePaperShortcut} from './workspace.mjs';
 import {TYPES,escapeHtml as e,filterQuestions,scoreQuiz,addIncorrectAnswersToNotebook,findMistakeNotebook,isMistakeNotebook,MISTAKE_NOTEBOOK_NAME,validateBackup,restoreQuiz,readStored,writeStored,removeStored} from './lib.mjs';
 import {renderQuestion,sourcePage,sourcePageCount} from './rendering.mjs';
@@ -283,6 +283,7 @@ function renderQuiz(){
   window.lucide?.createIcons();
   renderQuestion($('#quiz-render'),q,sourcesById.get(q.sourceId));
   if(reveal){const review=$('#quiz-feedback');if(review)review.dataset.rendered='true';renderQuestion($('#quiz-answer-render'),q,sourcesById.get(q.sourceId),true);}
+  $('#quiz-feedback')?.insertAdjacentHTML('beforebegin',quizNoteMarkup(quiz,q.id,quiz.current+1));
   const aiPlacement=q.type==='MC'?'#quiz-feedback':'.quiz-question-footer';$(aiPlacement)?.insertAdjacentHTML(q.type==='MC'?'beforeend':'beforebegin',aiTutorMarkup(q));icons();
  }
  function showQuizFeedback(){
@@ -410,7 +411,8 @@ document.addEventListener('click',async event=>{
 document.querySelector('.skip-link').addEventListener('click',event=>{event.preventDefault();$('#main')?.focus();$('#main')?.scrollIntoView({block:'start'});});
 document.addEventListener('input',event=>{
  const target=event.target;
- if(target.id==='search'){filters.search=target.value;if(location.hash.startsWith('#library?'))history.replaceState(null,'','#library');page=1;clearTimeout(searchTimer);searchTimer=setTimeout(renderResults,120);}
+ if(target.matches('[data-quiz-note]') && quiz)saveQuizNote(quiz,target.dataset.quizNote,target.value,saveQuiz);
+ else if(target.id==='search'){filters.search=target.value;if(location.hash.startsWith('#library?'))history.replaceState(null,'','#library');page=1;clearTimeout(searchTimer);searchTimer=setTimeout(renderResults,120);}
  else if(target.id==='source-search'){sourceFilters.search=target.value;renderSourceResults(target.value);}
  else if(target.id==='paper-title'){paperTitle=target.value;writeStored('biology-paper-title',target.value);}
   else if(target.id==='written-answer' && quiz && !quiz.finished){recordQuizAnswer(quiz,target,{saveQuiz,showQuizFeedback,refreshExercise});}

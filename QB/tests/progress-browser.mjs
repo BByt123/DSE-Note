@@ -41,6 +41,10 @@ try{
   assert.ok(animation.includes(560),'Answering animates the progress fill');
   await page.locator('[name="quiz-answer"][value="C"]').check();
   assert.equal(await progress.getAttribute('aria-valuenow'),'1','Changing an answer does not double-count it');
+  await page.locator('.quiz-note summary').click();
+  await page.locator('[data-quiz-note]').fill('Review this idea later.');
+  await page.reload();
+  assert.equal(await page.locator('[data-quiz-note]').inputValue(),'Review this idea later.');
   await page.evaluate(()=>{
    const key=location.pathname.includes('economics')?'economics-quiz-v1':'biology-quiz-v1';
    const quiz=JSON.parse(localStorage.getItem(key));

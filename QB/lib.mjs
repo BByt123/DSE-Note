@@ -129,7 +129,8 @@ export function restoreQuiz(raw, validIds) {
   const valid=messages.filter(message=>message&&['user','assistant'].includes(message.role)&&typeof message.content==='string').slice(-8).map(message=>({role:message.role,content:message.content.slice(0,6000)}));
   return valid.length?[[id,{messages:valid}]]:[];
  }));
- return {ids,responses:Object.fromEntries(ids.filter(id=>typeof raw.responses[id]==='string').map(id=>[id,raw.responses[id].slice(0,50000)])),marks,current:Math.max(0,Math.min(Number.isInteger(raw.current)?raw.current:0,ids.length-1)),mode:raw.mode==='exercise'?'exercise':'exam',started:typeof raw.started==='string'?raw.started:new Date().toISOString(),deadline:Number.isFinite(raw.deadline)?raw.deadline:null,finished:raw.finished===true,finishedAt:typeof raw.finishedAt==='string'?raw.finishedAt:null,...(Object.keys(aiChats).length?{aiChats}:{})};
+ const notes=Object.fromEntries(ids.flatMap(id=>typeof raw.notes?.[id]==='string'&&raw.notes[id]?[[id,raw.notes[id].slice(0,2000)]]:[]));
+ return {ids,responses:Object.fromEntries(ids.filter(id=>typeof raw.responses[id]==='string').map(id=>[id,raw.responses[id].slice(0,50000)])),marks,notes,current:Math.max(0,Math.min(Number.isInteger(raw.current)?raw.current:0,ids.length-1)),mode:raw.mode==='exercise'?'exercise':'exam',started:typeof raw.started==='string'?raw.started:new Date().toISOString(),deadline:Number.isFinite(raw.deadline)?raw.deadline:null,finished:raw.finished===true,finishedAt:typeof raw.finishedAt==='string'?raw.finishedAt:null,...(Object.keys(aiChats).length?{aiChats}:{})};
 }
 export function validateBackup(data,validIds) {
  if(data?.version!==1 || !Array.isArray(data.bookmarks) || !Array.isArray(data.collections) || typeof data.overrides!=='object' || !data.overrides) throw new Error('This is not a valid Biology Bank backup.');

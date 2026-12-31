@@ -44,6 +44,13 @@ test('restored quiz rejects missing IDs and clamps corrupt progress',()=>{
  assert.equal(result.finished,false);
  assert.deepEqual(result.responses,{a:'B'});
 });
+test('restored quiz keeps bounded notes for its own questions',()=>{
+ const longNote='x'.repeat(2400);
+ const result=restoreQuiz({ids:['a'],responses:{},notes:{a:longNote,b:'unknown',invalid:12}},['a','b']);
+ assert.equal(result.notes.a.length,2000);
+ assert.deepEqual(Object.keys(result.notes),['a']);
+ assert.deepEqual(restoreQuiz({ids:['a'],responses:{}},['a']).notes,{});
+});
 test('a full bank can be sampled and resumed past question 50',()=>{
  const bank=Array.from({length:4371},(_,i)=>({id:`q${i}`,type:'MC',answer:'A'}));
  const items=sampleQuestions(bank,bank.length);
