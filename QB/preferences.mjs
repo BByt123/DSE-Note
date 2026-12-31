@@ -25,6 +25,7 @@ const dictionary={
  'Text preview. Diagrams and original formatting are available in the original Word file.':'文字預覽。圖表及原有排版請參閱原始 Word 檔。','Library view':'題庫檢視','Library overview':'題庫概覽','Your question paper':'自訂試卷','Search source documents':'搜尋原始文件','Biology practice paper':'生物科練習試卷','Biology Bank | DSE Study Library':'生物題庫 | DSE 學習題庫','Version 1.0':'版本 1.0','No quiz-ready questions match this filter.':'此篩選沒有可用的測驗題目。','Oxford files are in the Files view.':'牛津題庫收錄於文件分頁。'
 };
 Object.assign(dictionary,{
+ 'Enter focused view':'進入專注模式','Exit focused view':'退出專注模式','Highlighter':'螢光筆','Straight line':'直線',
  'Oxford files preview and download as DOCX. Legacy files are labelled text editions; their diagrams, equations and original layout may be missing.':'牛津文件以 DOCX 格式預覽及下載。舊版文件會標示為文字版，可能缺少圖表、方程式及原有排版。',
  'Word preview':'Word 預覽','Word preview (text edition)':'Word 預覽（文字版）','Document table':'文件表格','Document image':'文件圖片',
  'Word preview includes supported formatting, tables and images. Pagination and complex Word elements may differ from the downloaded file.':'Word 預覽顯示支援的格式、表格及圖片。分頁及複雜的 Word 元素可能與下載檔案不同。',

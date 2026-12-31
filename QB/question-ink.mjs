@@ -7,6 +7,8 @@ let activeController=null;
 export function quizInkToolbarMarkup(questionId) {
  return `<div class="quiz-ink-toolbar" data-ink-toolbar="${e(questionId)}" role="toolbar" aria-label="${e(translate('Question handwriting tools'))}">
   <button class="icon-button" type="button" data-ink-mode="pen" aria-pressed="false" title="${e(translate('Pen'))}" aria-label="${e(translate('Pen'))}">${icon('pencil')}</button>
+  <button class="icon-button" type="button" data-ink-mode="highlighter" aria-pressed="false" title="${e(translate('Highlighter'))}" aria-label="${e(translate('Highlighter'))}">${icon('highlighter')}</button>
+  <button class="icon-button" type="button" data-ink-mode="line" aria-pressed="false" title="${e(translate('Straight line'))}" aria-label="${e(translate('Straight line'))}">${icon('minus')}</button>
   <label class="ink-control"><span class="sr-only">${e(translate('Ink color'))}</span><input type="color" data-ink-color value="#2459a6" aria-label="${e(translate('Ink color'))}"></label>
   <label class="ink-control ink-size-control"><span class="sr-only">${e(translate('Pen size'))}</span><input type="range" data-ink-size min="1" max="6" value="2" aria-label="${e(translate('Pen size'))}" title="${e(translate('Pen size'))}"></label>
   <button class="icon-button" type="button" data-ink-action="undo" disabled title="${e(translate('Undo last stroke'))}" aria-label="${e(translate('Undo last stroke'))}">${icon('undo-2')}</button>
@@ -34,13 +36,14 @@ export function mountQuestionInk(container,quiz,questionId,saveQuiz) {
  surface.append(canvas);
  container.replaceChildren(surface);
 
- const pen=toolbar.querySelector('[data-ink-mode="pen"]');
+ const tools=[...toolbar.querySelectorAll('[data-ink-mode]')];
  const color=toolbar.querySelector('[data-ink-color]');
  const size=toolbar.querySelector('[data-ink-size]');
  const undo=toolbar.querySelector('[data-ink-action="undo"]');
  const clear=toolbar.querySelector('[data-ink-action="clear"]');
  const abort=new AbortController();
- let drawing=false,activeStroke=null,resizeFrame=0;
+ let activeTool=null,drawing=false,activeStroke=null,resizeFrame=0;
+ const toolColors={pen:color.value,highlighter:'#f6d44a',line:color.value};
  const strokes=()=>quiz.ink?.[questionId] || [];
 
  function syncToolbar() {
@@ -61,16 +64,19 @@ export function mountQuestionInk(container,quiz,questionId,saveQuiz) {
    context.beginPath();
    context.strokeStyle=stroke.color;
    context.fillStyle=stroke.color;
-   context.lineWidth=stroke.width;
+   context.lineWidth=stroke.width*(stroke.tool==='highlighter'?4:1);
+   context.globalAlpha=stroke.tool==='highlighter' ? 0.52 : 1;
+   context.globalCompositeOperation=stroke.tool==='highlighter'?'multiply':'source-over';
    context.lineCap='round';
    context.lineJoin='round';
    const first=stroke.points[0];
    context.moveTo(first[0]/10000*width,first[1]/10000*height);
    if(stroke.points.length===1) {
-    context.arc(first[0]/10000*width,first[1]/10000*height,stroke.width/2,0,Math.PI*2);
+    context.arc(first[0]/10000*width,first[1]/10000*height,context.lineWidth/2,0,Math.PI*2);
     context.fill();
    } else {
-    for(const point of stroke.points.slice(1))context.lineTo(point[0]/10000*width,point[1]/10000*height);
+    const points=stroke.tool==='line'?stroke.points.slice(-1):stroke.points.slice(1);
+    for(const point of points)context.lineTo(point[0]/10000*width,point[1]/10000*height);
     context.stroke();
    }
   }
@@ -125,14 +131,20 @@ export function mountQuestionInk(container,quiz,questionId,saveQuiz) {
   draw();
  }
 
- function setPen(enabled) {
-  pen.setAttribute('aria-pressed',String(enabled));
-  surface.classList.toggle('is-drawing',enabled);
+ function setMode(button) {
+  const selected=button.getAttribute('aria-pressed')!=='true';
+  const mode=button.dataset.inkMode;
+  activeTool=selected?mode:null;
+  for(const tool of tools)tool.setAttribute('aria-pressed',String(tool===button&&selected));
+  if(selected)color.value=toolColors[mode];
+  surface.classList.toggle('is-drawing',selected);
+  surface.classList.toggle('is-highlighting',selected&&mode==='highlighter');
+  surface.classList.toggle('is-straight-line',selected&&mode==='line');
  }
 
  toolbar.addEventListener('click',event=>{
   const button=event.target.closest('button');
-  if(button===pen)setPen(pen.getAttribute('aria-pressed')!=='true');
+  if(button?.matches('[data-ink-mode]'))setMode(button);
   else if(button===undo) {
    const next=strokes().slice(0,-1);
    quiz.ink||={};
@@ -147,7 +159,7 @@ export function mountQuestionInk(container,quiz,questionId,saveQuiz) {
  canvas.addEventListener('pointerdown',event=>{
   if(!surface.classList.contains('is-drawing') || !event.isPrimary || (event.pointerType==='mouse'&&event.button!==0))return;
   event.preventDefault();
-  activeStroke={color:color.value,width:Number(size.value),createdAt:Date.now(),points:[]};
+  activeStroke={tool:activeTool,color:color.value,width:Number(size.value),createdAt:Date.now(),points:[]};
   drawing=true;
   canvas.setPointerCapture(event.pointerId);
   addPoint(event);draw();
@@ -162,6 +174,9 @@ export function mountQuestionInk(container,quiz,questionId,saveQuiz) {
  },{signal:abort.signal});
  canvas.addEventListener('pointerup',finishStroke,{signal:abort.signal});
  canvas.addEventListener('pointercancel',finishStroke,{signal:abort.signal});
+ color.addEventListener('input',()=>{
+  if(activeTool)toolColors[activeTool]=color.value;
+ },{signal:abort.signal});
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(scheduleResize):null;
  observer?.observe(surface);
  observer?.observe(container);

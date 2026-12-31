@@ -133,7 +133,7 @@ export function restoreQuiz(raw, validIds) {
  }));
  const notes=Object.fromEntries(ids.flatMap(id=>typeof raw.notes?.[id]==='string'&&raw.notes[id]?[[id,raw.notes[id].slice(0,2000)]]:[]));
  const ink=restoreQuizInk(raw.ink,ids);
- return {sessionId:typeof raw.sessionId==='string'&&raw.sessionId.length<=120?raw.sessionId:createQuizSessionId(),ids,responses:Object.fromEntries(ids.filter(id=>typeof raw.responses[id]==='string').map(id=>[id,raw.responses[id].slice(0,50000)])),marks,notes,...(Object.keys(ink).length?{ink}:{}),current:Math.max(0,Math.min(Number.isInteger(raw.current)?raw.current:0,ids.length-1)),mode:raw.mode==='exercise'?'exercise':'exam',started:typeof raw.started==='string'?raw.started:new Date().toISOString(),deadline:Number.isFinite(raw.deadline)?raw.deadline:null,finished:raw.finished===true,finishedAt:typeof raw.finishedAt==='string'?raw.finishedAt:null,...(Object.keys(aiChats).length?{aiChats}:{})};
+ return {sessionId:typeof raw.sessionId==='string'&&raw.sessionId.length<=120?raw.sessionId:createQuizSessionId(),ids,responses:Object.fromEntries(ids.filter(id=>typeof raw.responses[id]==='string').map(id=>[id,raw.responses[id].slice(0,50000)])),marks,notes,...(Object.keys(ink).length?{ink}:{}),current:Math.max(0,Math.min(Number.isInteger(raw.current)?raw.current:0,ids.length-1)),mode:raw.mode==='exercise'?'exercise':'exam',focused:raw.focused===true,started:typeof raw.started==='string'?raw.started:new Date().toISOString(),deadline:Number.isFinite(raw.deadline)?raw.deadline:null,finished:raw.finished===true,finishedAt:typeof raw.finishedAt==='string'?raw.finishedAt:null,...(Object.keys(aiChats).length?{aiChats}:{})};
 }
 function restoreQuizInk(raw,ids) {
  const candidates=[];
@@ -143,7 +143,8 @@ function restoreQuizInk(raw,ids) {
    if(!stroke||!/^#[\da-f]{6}$/i.test(stroke.color)||!Array.isArray(stroke.points))return;
    const points=stroke.points.slice(0,QUIZ_INK_LIMITS.maxPointsPerStroke).filter(point=>Array.isArray(point)&&point.length===2&&point.every(value=>Number.isInteger(value)&&value>=0&&value<=10000));
    if(!points.length)return;
-   candidates.push({questionId,index,createdAt:Number.isFinite(stroke.createdAt)?stroke.createdAt:0,stroke:{color:stroke.color.toLowerCase(),width:Number.isFinite(stroke.width)?Math.max(1,Math.min(6,stroke.width)):2,createdAt:Number.isFinite(stroke.createdAt)?stroke.createdAt:0,points}});
+   const tool=['pen','highlighter','line'].includes(stroke.tool)?stroke.tool:'pen';
+   candidates.push({questionId,index,createdAt:Number.isFinite(stroke.createdAt)?stroke.createdAt:0,stroke:{tool,color:stroke.color.toLowerCase(),width:Number.isFinite(stroke.width)?Math.max(1,Math.min(6,stroke.width)):2,createdAt:Number.isFinite(stroke.createdAt)?stroke.createdAt:0,points}});
   });
  }
  candidates.sort((a,b)=>b.createdAt-a.createdAt || b.index-a.index);

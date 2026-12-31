@@ -20,6 +20,29 @@ function progressPercent(answered, count) {
   return `${answered===count ? 100 : Math.min(99,Math.round(100*answered/count))}%`;
 }
 
+export function quizFocusButton(quiz) {
+  const focused=Boolean(quiz.focused),label=translate(focused?'Exit focused view':'Enter focused view');
+  return `<button class="icon-button quiz-focus-button" data-action="quiz-focus" aria-pressed="${focused}" title="${label}" aria-label="${label}"><i data-lucide="${focused?'minimize-2':'maximize-2'}" aria-hidden="true"></i></button>`;
+}
+
+export function setQuizFocus(quiz, focused, saveQuiz) {
+  if(!quiz)return;
+  quiz.focused=focused;
+  document.body.classList.toggle('quiz-focus',focused);
+  const button=document.querySelector('.quiz-focus-button');
+  if(button) {
+    const label=translate(focused?'Exit focused view':'Enter focused view');
+    button.setAttribute('aria-pressed',String(focused));
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    button.innerHTML=`<i data-lucide="${focused?'minimize-2':'maximize-2'}" aria-hidden="true"></i>`;
+    window.lucide?.createIcons();
+  }
+  if(focused && !document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
+  else if(!focused && document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+  saveQuiz();
+}
+
 // Exercise feedback replaces the question DOM. Animate the new bar from the previous position.
 export function recordQuizAnswer(quiz, input, {saveQuiz, showQuizFeedback, refreshExercise}) {
   const id = quiz.ids[quiz.current];
@@ -104,7 +127,7 @@ export function saveQuizNote(quiz, questionId, value, saveQuiz) {
 
 function session(questions, count, mode='exercise', minutes=0) {
   return {
-    sessionId:createQuizSessionId(), ids:sampleQuestions(questions, count).map(q=>q.id), responses:{}, marks:{}, notes:{}, ink:{}, current:0,
+    sessionId:createQuizSessionId(), ids:sampleQuestions(questions, count).map(q=>q.id), responses:{}, marks:{}, notes:{}, ink:{}, current:0, focused:false,
     mode, started:new Date().toISOString(), deadline:minutes ? Date.now()+minutes*60000 : null, finished:false,
   };
 }

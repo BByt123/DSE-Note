@@ -475,6 +475,7 @@ html:has(.quiz-progress){scroll-padding-top:68px}
 .quiz-ink-toolbar{display:flex;align-items:center;gap:6px;min-height:48px;margin:0 0 10px;padding:3px 0}
 .quiz-ink-toolbar .icon-button{width:40px;height:40px;flex:0 0 40px}
 .quiz-ink-toolbar [data-ink-mode][aria-pressed=true]{color:var(--green);background:var(--mint);border-color:var(--green)}
+.quiz-ink-toolbar [data-ink-mode="highlighter"][aria-pressed=true]{color:#6d5400;background:#fff0ae;border-color:#d8b431}
 .quiz-ink-toolbar .icon-button:disabled{opacity:.42;cursor:not-allowed}
 .ink-control{display:flex;align-items:center;justify-content:center;height:40px}
 .ink-control input[type=color]{width:34px;height:34px;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--surface);cursor:pointer}
@@ -833,4 +834,43 @@ body:has(.paper-jump) #toast{bottom:68px}
 .ai-chat-form{grid-template-columns:minmax(0,1fr)}
 .ai-chat-form label{grid-column:1}
 .ai-chat-form .button{justify-self:start}
+}
+
+body.quiz-focus{--rail:0px;--gutter:clamp(16px,3.6vw,56px);overflow:hidden}
+.quiz-focus .sidebar,.quiz-focus .topbar,.quiz-focus .mobile-nav,.quiz-focus .sidebar-backdrop{display:none}
+.quiz-focus .workspace{height:100dvh;margin-left:0}
+.quiz-focus main{width:100%;max-width:none;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px var(--gutter) 32px}
+.quiz-session-heading{align-items:center}
+.quiz-session-heading .heading-actions{flex-wrap:nowrap;gap:8px}
+.quiz-focus-button[aria-pressed=true]{color:var(--green);background:var(--mint)}
+.quiz-focus .quiz-session-heading{position:sticky;top:0;z-index:8;min-height:54px;gap:10px;margin:0;padding:6px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.quiz-focus .quiz-session-heading>div:first-child{min-width:0}
+.quiz-focus .quiz-session-heading h1{overflow:hidden;font-size:18px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+.quiz-focus .quiz-session-heading p,.quiz-focus .quiz-session-heading .eyebrow{display:none}
+.quiz-focus .quiz-session-heading .button{min-height:38px;padding:7px 11px}
+.quiz-focus .quiz-progress{top:54px;z-index:7;margin:0;padding:9px 0 12px;background:var(--bg)}
+.quiz-focus .quiz-workspace{display:block}
+.quiz-focus .quiz-navigation{display:none}
+.quiz-focus .quiz-question{max-width:1160px;margin:0 auto;border:0;border-radius:0;background:var(--surface);padding:20px 24px}
+.quiz-focus .quiz-ink-toolbar{position:sticky;top:116px;z-index:6;flex-wrap:wrap;padding:5px 8px;margin:0 0 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+.quiz-focus .ink-size-control{width:min(100px,20vw)}
+.quiz-focus .quiz-question-footer{padding-bottom:4px}
+.quiz-focus .ai-tutor{display:none}
+
+@media(max-width:760px){
+.quiz-focus main{padding:6px var(--gutter) 20px}
+.quiz-focus .quiz-session-heading{min-height:50px}
+.quiz-focus .quiz-session-heading h1{font-size:16px}
+.quiz-focus .quiz-session-heading .heading-actions{gap:4px}
+.quiz-focus .quiz-session-heading .button{min-height:36px;padding:6px 9px;font-size:11px}
+.quiz-focus .quiz-progress{top:50px;padding:7px 0 10px}
+.quiz-focus .quiz-progress-stats{font-size:12px}
+.quiz-focus .quiz-ink-toolbar{top:104px;gap:4px}
+.quiz-focus .quiz-ink-toolbar .icon-button{width:36px;height:36px;flex-basis:36px}
+.quiz-focus .ink-size-control{width:65px;padding-inline:3px}
+.quiz-focus .quiz-question{padding:14px 0}
+}
+
+@media(prefers-reduced-motion:reduce){
+.quiz-focus .quiz-ink-toolbar{scroll-behavior:auto}
 }

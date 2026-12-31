@@ -44,6 +44,10 @@ test('restored quiz rejects missing IDs and clamps corrupt progress',()=>{
  assert.equal(result.finished,false);
  assert.deepEqual(result.responses,{a:'B'});
 });
+test('restored quiz remembers focused mode only when enabled',()=>{
+ assert.equal(restoreQuiz({ids:['a'],responses:{},focused:true},['a']).focused,true);
+ assert.equal(restoreQuiz({ids:['a'],responses:{}},['a']).focused,false);
+});
 test('restored quiz keeps bounded notes for its own questions',()=>{
  const longNote='x'.repeat(2400);
  const result=restoreQuiz({ids:['a'],responses:{},notes:{a:longNote,b:'unknown',invalid:12}},['a','b']);
@@ -51,13 +55,13 @@ test('restored quiz keeps bounded notes for its own questions',()=>{
  assert.deepEqual(Object.keys(result.notes),['a']);
  assert.deepEqual(restoreQuiz({ids:['a'],responses:{}},['a']).notes,{});
 });
-test('restored quiz keeps validated handwriting strokes for its own questions',()=>{
+test('restored quiz keeps validated handwriting tools for its own questions',()=>{
  const ink={
-  a:[{color:'#2459a6',width:3,createdAt:100,points:[[12,34],[5000,9999]]},{color:'blue',width:2,points:[[1,2]]}],
+  a:[{color:'#2459a6',width:3,createdAt:100,points:[[12,34],[5000,9999]]},{tool:'highlighter',color:'#f6d44a',width:4,createdAt:101,points:[[10,20],[30,40]]},{tool:'line',color:'#172840',width:2,createdAt:102,points:[[50,60],[70,80]]},{tool:'spray',color:'#172840',width:2,points:[[90,100]]},{color:'blue',width:2,points:[[1,2]]}],
   b:[{color:'#111111',width:2,points:[[1,2]]}],
  };
  const result=restoreQuiz({ids:['a'],responses:{},ink},['a','b']);
- assert.deepEqual(result.ink.a,[{color:'#2459a6',width:3,createdAt:100,points:[[12,34],[5000,9999]]}]);
+ assert.deepEqual(result.ink.a,[{tool:'pen',color:'#172840',width:2,createdAt:0,points:[[90,100]]},{tool:'pen',color:'#2459a6',width:3,createdAt:100,points:[[12,34],[5000,9999]]},{tool:'highlighter',color:'#f6d44a',width:4,createdAt:101,points:[[10,20],[30,40]]},{tool:'line',color:'#172840',width:2,createdAt:102,points:[[50,60],[70,80]]}]);
  assert.deepEqual(restoreQuiz({ids:['a'],responses:{}},['a']).ink,undefined);
 });
 test('a full bank can be sampled and resumed past question 50',()=>{

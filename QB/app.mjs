@@ -1,5 +1,5 @@
 import {loadBiology} from './questions.mjs';
-import {configureQuiz, quizNavigation, quizNoteMarkup, quizProgress, recordQuizAnswer, revealQuizNumber, saveQuizNote} from './practice.mjs';
+import {configureQuiz, quizNavigation, quizNoteMarkup, quizProgress, quizFocusButton, setQuizFocus, recordQuizAnswer, revealQuizNumber, saveQuizNote} from './practice.mjs';
 import {quizIntro,readRoute,emptyFilters,libraryScreen,questionResults,renderWorkspace,studyTools,bookList,paperLink,updatePaperShortcut} from './workspace.mjs';
 import {TYPES,escapeHtml as e,filterQuestions,scoreQuiz,addIncorrectAnswersToNotebook,findMistakeNotebook,isMistakeNotebook,MISTAKE_NOTEBOOK_NAME,validateBackup,restoreQuiz,readStored,writeStored,removeStored} from './lib.mjs';
 import {renderQuestion,sourcePage,sourcePageCount} from './rendering.mjs';
@@ -65,6 +65,7 @@ function syncNavigation(){
 }
 function closeNavigation(){document.body.classList.remove('nav-open');syncNavigation();}
 function shell(){
+ document.body.classList.toggle('quiz-focus',view==='quiz'&&Boolean(quiz?.focused));
  renderWorkspace('Biology',{bank,personal,view,collectionId});
  if(view==='home')renderHome();
  else if(['library','saved','collection'].includes(view))renderLibrary();
@@ -276,7 +277,7 @@ function renderQuiz(){
   const items=quizQuestions();if(!items.length)return;
   quiz.current=Math.max(0,Math.min(quiz.current || 0,items.length-1));
   const q=items[quiz.current],result=scoreQuiz(items,quiz.responses),reveal=quizFeedbackVisible(q),atEnd=quiz.current===items.length-1;
-  $('#main').innerHTML=`<section class="page-heading"><div><div class="eyebrow">${quiz.finished?'SESSION COMPLETE':'IN PRACTICE'}</div><h1>${quiz.finished?'Your quiz results':'Biology practice'}</h1><p>${items.length} questions · ${[...new Set(items.map(item=>item.topic))].length} topics · ${quiz.mode==='exercise'?'Exercise':'Exam'} mode</p></div><div class="heading-actions">${!quiz.finished&&quiz.deadline?`<span class="timer">${icon('timer')}<span id="quiz-timer"></span></span>`:''}<button class="button ${quiz.finished?'secondary':'primary'}" data-action="${quiz.finished?'new-quiz':'finish-quiz'}">${icon(quiz.finished?'plus':'flag')}${quiz.finished?'New quiz':'Finish quiz'}</button></div></section>${quiz.finished?`<section class="quiz-score"><div><strong>${result.percent===null?'Complete':result.percent+'%'}</strong><span>${result.total?'Multiple-choice score':'Written practice'}</span></div><div><strong>${result.correct} / ${result.total}</strong><span>Correct MC answers</span></div><div><strong>${result.answered} / ${result.count}</strong><span>Questions answered</span></div><button class="button secondary" data-action="quiz-to-paper">${icon('file-stack')}Add quiz to paper</button></section>`:''}${quiz.finished?'':quizProgress(result)}
+  $('#main').innerHTML=`<section class="page-heading quiz-session-heading"><div><div class="eyebrow">${quiz.finished?'SESSION COMPLETE':'IN PRACTICE'}</div><h1>${quiz.finished?'Your quiz results':'Biology practice'}</h1><p>${items.length} questions · ${[...new Set(items.map(item=>item.topic))].length} topics · ${quiz.mode==='exercise'?'Exercise':'Exam'} mode</p></div><div class="heading-actions">${!quiz.finished&&quiz.deadline?`<span class="timer">${icon('timer')}<span id="quiz-timer"></span></span>`:''}${quizFocusButton(quiz)}<button class="button ${quiz.finished?'secondary':'primary'}" data-action="${quiz.finished?'new-quiz':'finish-quiz'}">${icon(quiz.finished?'plus':'flag')}${quiz.finished?'New quiz':'Finish quiz'}</button></div></section>${quiz.finished?`<section class="quiz-score"><div><strong>${result.percent===null?'Complete':result.percent+'%'}</strong><span>${result.total?'Multiple-choice score':'Written practice'}</span></div><div><strong>${result.correct} / ${result.total}</strong><span>Correct MC answers</span></div><div><strong>${result.answered} / ${result.count}</strong><span>Questions answered</span></div><button class="button secondary" data-action="quiz-to-paper">${icon('file-stack')}Add quiz to paper</button></section>`:''}${quiz.finished?'':quizProgress(result)}
     <div class="quiz-workspace">${quizNavigation(quiz,items)}<section class="quiz-question"><div class="quiz-question-heading"><span class="type-badge ${q.type.toLowerCase()}">${TYPES[q.type]}</span><span>Question ${quiz.current+1} of ${items.length}</span><span class="quiz-publisher">${e(q.publisher)}</span><span class="quiet">${e(q.code)}</span></div>${quizInkToolbarMarkup(q.id)}<div id="quiz-render" class="question-render"></div>${q.type==='MC'?`<fieldset class="answer-options"><legend>Your answer</legend>${['A','B','C','D'].map(letter=>{const state=reveal&&q.answer?(q.answer===letter?'correct-option':quiz.responses[q.id]===letter?'incorrect-option':''):'';return `<label class="answer-option ${quiz.responses[q.id]===letter?'chosen':''} ${state}"><input type="radio" name="quiz-answer" value="${letter}" ${quiz.responses[q.id]===letter?'checked':''} ${quiz.finished?'disabled':''}><span>${letter}</span>${reveal&&q.answer===letter?icon('check'):''}</label>`;}).join('')}</fieldset>`:`<label class="written-answer">Your answer<textarea id="written-answer" rows="6" placeholder="Write your response..." ${quiz.finished?'readonly':''}>${e(quiz.responses[q.id]||'')}</textarea></label>`}${quizReviewMarkup(q,reveal)}<div class="quiz-question-footer"><button class="button secondary" data-action="quiz-prev" ${quiz.current===0?'disabled':''}>${icon('chevron-left')}Previous</button><button class="button secondary" data-action="quiz-next">${atEnd?icon('check')+'Submit quiz':'Next'+icon('chevron-right')}</button></div></section></div>`;
   icons();addMistakeNotebookShortcut();updateTimer();addQuizLeaveButtons();revealQuizNumber();
   const savedInQuiz=personal.bookmarks.includes(q.id),bookmarkLabel=translate(savedInQuiz?'Remove bookmark':'Save question');
@@ -395,6 +396,7 @@ document.addEventListener('click',async event=>{
  else if(action==='quiz-jump' || action==='quiz-prev' || action==='quiz-next'){if(action==='quiz-next' && quiz.current===quiz.ids.length-1)finishQuiz();else{quiz.current=action==='quiz-jump'?Number(button.dataset.index):quiz.current+(action==='quiz-next'?1:-1);saveQuiz();renderActiveQuiz();}}
  else if(action==='finish-quiz')finishQuiz();
   else if(action==='save-exit'){saveQuiz();navigate('home');if(quiz.deadline)toast('Timer keeps running');}
+  else if(action==='quiz-focus'){setQuizFocus(quiz,!quiz.focused,saveQuiz);}
   else if(action==='leave-quiz')leaveQuiz();
   else if(action==='delete-history'){personal.history=personal.history.filter(h=>h.id!==id);save();renderQuiz();}
   else if(action==='clear-history')openModal(`${modalHeader('Delete quiz history')}<div class="dialog-body"><p>All saved quiz sessions will be removed from this device.</p><div class="form-actions"><button class="button secondary" data-action="close-dialog">Cancel</button><button class="button danger" data-action="confirm-clear-history">Delete all</button></div></div>`);
@@ -455,6 +457,7 @@ $('#dialog').addEventListener('click',event=>{if(event.target===$('#dialog')){co
 window.addEventListener('hashchange',()=>{route();syncNavigation();$('#main')?.focus();});
 window.addEventListener('resize',syncNavigation);
 document.addEventListener('keydown',event=>{if(event.key==='Escape' && document.body.classList.contains('nav-open')){closeNavigation();$('[data-action="toggle-nav"]')?.focus();}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&quiz?.focused)setQuizFocus(quiz,false,saveQuiz);});
 function refreshExercise(){
  const question=effective(questionsById.get(quiz.ids[quiz.current]));
  if(addIncorrectAnswersToNotebook([question],quiz.responses,personal).length){save();shell();}
